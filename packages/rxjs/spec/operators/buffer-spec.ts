@@ -328,15 +328,20 @@ describe('Observable.prototype.buffer', () => {
   it(
     'should buffer when Promise resolves',
     withDone((done) => {
-      const e1 = interval(3).pipe(take(5));
+      // Values arrive at 20, 40, 60, 80 and 100ms; the promise resolves halfway between the 2nd and 3rd.
+      const e1 = interval(20).pipe(take(5));
       const expected = [
         [0, 1],
         [2, 3, 4],
       ];
 
-      e1.pipe(buffer(new Promise<void>((resolve) => setTimeout(() => resolve(), 8)))).subscribe({
+      e1.pipe(buffer(new Promise<void>((resolve) => setTimeout(() => resolve(), 50)))).subscribe({
         next: (x) => {
-          expect(x).to.deep.equal(expected.shift());
+          try {
+            expect(x).to.deep.equal(expected.shift());
+          } catch (err) {
+            done(err);
+          }
         },
         error: () => done(new Error('should not be called')),
         complete: () => {

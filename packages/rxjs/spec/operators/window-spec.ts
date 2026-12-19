@@ -287,7 +287,8 @@ describe('window', () => {
   it(
     'should window when Promise resolves',
     withDone((done) => {
-      const e1 = interval(3).pipe(take(5));
+      // Values arrive at 20, 40, 60, 80 and 100ms; the promise resolves halfway between the 2nd and 3rd.
+      const e1 = interval(20).pipe(take(5));
       let pos = 0;
       const result: number[][] = [[], []];
       const expected = [
@@ -295,7 +296,7 @@ describe('window', () => {
         [2, 3, 4],
       ];
 
-      e1.pipe(window(new Promise<void>((resolve) => setTimeout(() => resolve(), 8)))).subscribe({
+      e1.pipe(window(new Promise<void>((resolve) => setTimeout(() => resolve(), 50)))).subscribe({
         next: (x) => {
           x.subscribe({
             next: (v) => result[pos].push(v),
@@ -304,8 +305,12 @@ describe('window', () => {
         },
         error: () => done(new Error('should not be called')),
         complete: () => {
-          expect(result).to.deep.equal(expected);
-          done();
+          try {
+            expect(result).to.deep.equal(expected);
+            done();
+          } catch (err) {
+            done(err);
+          }
         },
       });
     })
