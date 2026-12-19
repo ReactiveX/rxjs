@@ -3,6 +3,7 @@ import { repeat, mergeMap, map, share, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { of, Subject, Observable, timer } from 'rxjs';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {repeat} */
 describe('repeat operator', () => {
@@ -321,24 +322,27 @@ describe('repeat operator', () => {
     });
   });
 
-  it('should repeat a synchronous source (multicasted and refCounted) multiple times', (done) => {
-    const expected = [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3];
+  it(
+    'should repeat a synchronous source (multicasted and refCounted) multiple times',
+    withDone((done) => {
+      const expected = [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3];
 
-    of(1, 2, 3)
-      .pipe(share({ connector: () => new Subject<number>() }), repeat(5))
-      .subscribe({
-        next: (x: number) => {
-          expect(x).to.equal(expected.shift());
-        },
-        error: (x) => {
-          done(new Error('should not be called'));
-        },
-        complete: () => {
-          expect(expected.length).to.equal(0);
-          done();
-        },
-      });
-  });
+      of(1, 2, 3)
+        .pipe(share({ connector: () => new Subject<number>() }), repeat(5))
+        .subscribe({
+          next: (x: number) => {
+            expect(x).to.equal(expected.shift());
+          },
+          error: (x) => {
+            done(new Error('should not be called'));
+          },
+          complete: () => {
+            expect(expected.length).to.equal(0);
+            done();
+          },
+        });
+    })
+  );
 
   it('should stop listening to a synchronous observable when unsubscribed', () => {
     const sideEffects: number[] = [];

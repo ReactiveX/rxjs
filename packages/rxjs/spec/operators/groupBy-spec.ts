@@ -5,6 +5,7 @@ import type { NextNotification, ErrorNotification } from 'rxjs';
 import { ReplaySubject, of, Observable, Subject } from 'rxjs';
 import { createNotification } from '@rxjs/observable';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {groupBy} */
 describe('groupBy operator', () => {
@@ -41,52 +42,58 @@ describe('groupBy operator', () => {
     return out;
   }
 
-  it('should group values', (done) => {
-    const expectedGroups = [
-      { key: 1, values: [1, 3] },
-      { key: 0, values: [2] },
-    ];
+  it(
+    'should group values',
+    withDone((done) => {
+      const expectedGroups = [
+        { key: 1, values: [1, 3] },
+        { key: 0, values: [2] },
+      ];
 
-    of(1, 2, 3)
-      .pipe(groupBy((x) => x % 2))
-      .subscribe({
-        next: (g: any) => {
-          const expectedGroup = expectedGroups.shift()!;
-          expect(g.key).to.equal(expectedGroup.key);
+      of(1, 2, 3)
+        .pipe(groupBy((x) => x % 2))
+        .subscribe({
+          next: (g: any) => {
+            const expectedGroup = expectedGroups.shift()!;
+            expect(g.key).to.equal(expectedGroup.key);
 
-          g.subscribe((x: any) => {
-            expect(x).to.deep.equal(expectedGroup.values.shift());
-          });
-        },
-        complete: done,
-      });
-  });
+            g.subscribe((x: any) => {
+              expect(x).to.deep.equal(expectedGroup.values.shift());
+            });
+          },
+          complete: done,
+        });
+    })
+  );
 
-  it('should group values with an element selector', (done) => {
-    const expectedGroups = [
-      { key: 1, values: ['1!', '3!'] },
-      { key: 0, values: ['2!'] },
-    ];
+  it(
+    'should group values with an element selector',
+    withDone((done) => {
+      const expectedGroups = [
+        { key: 1, values: ['1!', '3!'] },
+        { key: 0, values: ['2!'] },
+      ];
 
-    of(1, 2, 3)
-      .pipe(
-        groupBy(
-          (x) => x % 2,
-          (x) => x + '!'
+      of(1, 2, 3)
+        .pipe(
+          groupBy(
+            (x) => x % 2,
+            (x) => x + '!'
+          )
         )
-      )
-      .subscribe({
-        next: (g: any) => {
-          const expectedGroup = expectedGroups.shift()!;
-          expect(g.key).to.equal(expectedGroup.key);
+        .subscribe({
+          next: (g: any) => {
+            const expectedGroup = expectedGroups.shift()!;
+            expect(g.key).to.equal(expectedGroup.key);
 
-          g.subscribe((x: any) => {
-            expect(x).to.deep.equal(expectedGroup.values.shift());
-          });
-        },
-        complete: done,
-      });
-  });
+            g.subscribe((x: any) => {
+              expect(x).to.deep.equal(expectedGroup.values.shift());
+            });
+          },
+          complete: done,
+        });
+    })
+  );
 
   it('should group values with a duration selector', () => {
     const expectedGroups = [
@@ -117,33 +124,36 @@ describe('groupBy operator', () => {
     expect(resultingGroups).to.deep.equal(expectedGroups);
   });
 
-  it('should group values with a subject selector', (done) => {
-    const expectedGroups = [
-      { key: 1, values: [3] },
-      { key: 0, values: [2] },
-    ];
+  it(
+    'should group values with a subject selector',
+    withDone((done) => {
+      const expectedGroups = [
+        { key: 1, values: [3] },
+        { key: 0, values: [2] },
+      ];
 
-    of(1, 2, 3)
-      .pipe(
-        groupBy((x) => x % 2, {
-          connector: () => new ReplaySubject(1),
-        }),
-        // Ensure each inner group reaches the destination after the first event
-        // has been next'd to the group
-        delay(5)
-      )
-      .subscribe({
-        next: (g: any) => {
-          const expectedGroup = expectedGroups.shift()!;
-          expect(g.key).to.equal(expectedGroup.key);
+      of(1, 2, 3)
+        .pipe(
+          groupBy((x) => x % 2, {
+            connector: () => new ReplaySubject(1),
+          }),
+          // Ensure each inner group reaches the destination after the first event
+          // has been next'd to the group
+          delay(5)
+        )
+        .subscribe({
+          next: (g: any) => {
+            const expectedGroup = expectedGroups.shift()!;
+            expect(g.key).to.equal(expectedGroup.key);
 
-          g.subscribe((x: any) => {
-            expect(x).to.deep.equal(expectedGroup.values.shift());
-          });
-        },
-        complete: done,
-      });
-  });
+            g.subscribe((x: any) => {
+              expect(x).to.deep.equal(expectedGroup.values.shift());
+            });
+          },
+          complete: done,
+        });
+    })
+  );
 
   it('should handle an empty Observable', () => {
     testScheduler.run(({ cold, expectObservable, expectSubscriptions }) => {

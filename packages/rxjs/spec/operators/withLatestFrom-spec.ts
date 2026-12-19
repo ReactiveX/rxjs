@@ -4,6 +4,7 @@ import { withLatestFrom, mergeMap, delay } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {withLatestFrom} */
 describe('withLatestFrom', () => {
@@ -274,16 +275,19 @@ describe('withLatestFrom', () => {
     });
   });
 
-  it('should handle promises', (done) => {
-    of(1)
-      .pipe(delay(1), withLatestFrom(Promise.resolve(2), Promise.resolve(3)))
-      .subscribe({
-        next(x: any) {
-          expect(x).to.deep.equal([1, 2, 3]);
-        },
-        complete: done,
-      });
-  });
+  it(
+    'should handle promises',
+    withDone((done) => {
+      of(1)
+        .pipe(delay(1), withLatestFrom(Promise.resolve(2), Promise.resolve(3)))
+        .subscribe({
+          next(x: any) {
+            expect(x).to.deep.equal([1, 2, 3]);
+          },
+          complete: done,
+        });
+    })
+  );
 
   it('should handle arrays', () => {
     of(1)

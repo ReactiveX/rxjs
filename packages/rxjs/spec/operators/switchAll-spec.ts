@@ -3,6 +3,7 @@ import { Observable, of, NEVER, queueScheduler, Subject, scheduled } from 'rxjs'
 import { map, switchAll, mergeMap, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {switch} */
 describe('switchAll', () => {
@@ -31,20 +32,23 @@ describe('switchAll', () => {
     });
   });
 
-  it('should switch to each immediately-scheduled inner Observable', (done) => {
-    const a = scheduled([1, 2, 3], queueScheduler);
-    const b = scheduled([4, 5, 6], queueScheduler);
-    const r = [1, 4, 5, 6];
-    let i = 0;
-    scheduled([a, b], queueScheduler)
-      .pipe(switchAll())
-      .subscribe({
-        next(x) {
-          expect(x).to.equal(r[i++]);
-        },
-        complete: done,
-      });
-  });
+  it(
+    'should switch to each immediately-scheduled inner Observable',
+    withDone((done) => {
+      const a = scheduled([1, 2, 3], queueScheduler);
+      const b = scheduled([4, 5, 6], queueScheduler);
+      const r = [1, 4, 5, 6];
+      let i = 0;
+      scheduled([a, b], queueScheduler)
+        .pipe(switchAll())
+        .subscribe({
+          next(x) {
+            expect(x).to.equal(r[i++]);
+          },
+          complete: done,
+        });
+    })
+  );
 
   it('should unsub inner observables', () => {
     const unsubbed: string[] = [];
@@ -67,20 +71,23 @@ describe('switchAll', () => {
     expect(unsubbed).to.deep.equal(['a', 'b']);
   });
 
-  it('should switch to each inner Observable', (done) => {
-    const a = of(1, 2, 3);
-    const b = of(4, 5, 6);
-    const r = [1, 2, 3, 4, 5, 6];
-    let i = 0;
-    of(a, b)
-      .pipe(switchAll())
-      .subscribe({
-        next(x) {
-          expect(x).to.equal(r[i++]);
-        },
-        complete: done,
-      });
-  });
+  it(
+    'should switch to each inner Observable',
+    withDone((done) => {
+      const a = of(1, 2, 3);
+      const b = of(4, 5, 6);
+      const r = [1, 2, 3, 4, 5, 6];
+      let i = 0;
+      of(a, b)
+        .pipe(switchAll())
+        .subscribe({
+          next(x) {
+            expect(x).to.equal(r[i++]);
+          },
+          complete: done,
+        });
+    })
+  );
 
   it('should handle a hot observable of observables', () => {
     testScheduler.run(({ hot, cold, expectObservable, expectSubscriptions }) => {
@@ -251,38 +258,44 @@ describe('switchAll', () => {
     });
   });
 
-  it('should handle an observable of promises', (done) => {
-    const expected = [3];
+  it(
+    'should handle an observable of promises',
+    withDone((done) => {
+      const expected = [3];
 
-    of(Promise.resolve(1), Promise.resolve(2), Promise.resolve(3))
-      .pipe(switchAll())
-      .subscribe({
-        next(x) {
-          expect(x).to.equal(expected.shift());
-        },
-        complete() {
-          expect(expected.length).to.equal(0);
-          done();
-        },
-      });
-  });
+      of(Promise.resolve(1), Promise.resolve(2), Promise.resolve(3))
+        .pipe(switchAll())
+        .subscribe({
+          next(x) {
+            expect(x).to.equal(expected.shift());
+          },
+          complete() {
+            expect(expected.length).to.equal(0);
+            done();
+          },
+        });
+    })
+  );
 
-  it('should handle an observable of promises, where last rejects', (done) => {
-    of(Promise.resolve(1), Promise.resolve(2), Promise.reject(3))
-      .pipe(switchAll())
-      .subscribe({
-        next() {
-          done(new Error('should not be called'));
-        },
-        error(err) {
-          expect(err).to.equal(3);
-          done();
-        },
-        complete() {
-          done(new Error('should not be called'));
-        },
-      });
-  });
+  it(
+    'should handle an observable of promises, where last rejects',
+    withDone((done) => {
+      of(Promise.resolve(1), Promise.resolve(2), Promise.reject(3))
+        .pipe(switchAll())
+        .subscribe({
+          next() {
+            done(new Error('should not be called'));
+          },
+          error(err) {
+            expect(err).to.equal(3);
+            done();
+          },
+          complete() {
+            done(new Error('should not be called'));
+          },
+        });
+    })
+  );
 
   it('should handle an observable with Arrays in it', () => {
     const expected = [1, 2, 3, 4];

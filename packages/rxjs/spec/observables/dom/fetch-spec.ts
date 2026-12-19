@@ -1,5 +1,6 @@
 import { fromFetch } from 'rxjs/fetch';
 import { expect } from 'chai';
+import { withDone } from '../../helpers/withDone';
 
 const root: any = (typeof globalThis !== 'undefined' && globalThis)
   || (typeof self !== 'undefined' && self)
@@ -114,7 +115,7 @@ describe('fromFetch', () => {
     expect(fromFetch).to.be.a('function');
   });
 
-  it('should fetch', (done) => {
+  it('should fetch', withDone((done) => {
     const fetch$ = fromFetch('/foo');
     expect(mockFetch.calls.length).to.equal(0);
     expect(MockAbortController.created).to.equal(0);
@@ -137,9 +138,9 @@ describe('fromFetch', () => {
         }, 0);
       }
     });
-  });
+  }));
 
-  it('should handle Response that is not `ok`', (done) => {
+  it('should handle Response that is not `ok`', withDone((done) => {
     mockFetch.respondWith = {
       ok: false,
       status: 400,
@@ -163,7 +164,7 @@ describe('fromFetch', () => {
     expect(mockFetch.calls[0].input).to.equal('/foo');
     expect(mockFetch.calls[0].init!.signal).not.to.be.undefined;
     expect(mockFetch.calls[0].init!.signal!.aborted).to.be.false;
-  });
+  }));
 
   it('should abort when unsubscribed', () => {
     const fetch$ = fromFetch('/foo');
@@ -200,16 +201,16 @@ describe('fromFetch', () => {
     expect(mockFetch.calls[1].init!.signal!.aborted).to.be.true;
   });
 
-  it('should allow passing of init object', (done) => {
+  it('should allow passing of init object', withDone((done) => {
     const fetch$ = fromFetch('/foo', {method: 'HEAD'});
     fetch$.subscribe({
       error: done,
       complete: done,
     });
     expect(mockFetch.calls[0].init!.method).to.equal('HEAD');
-  });
+  }));
 
-  it('should add a signal to internal init object without mutating the passed init object', (done) => {
+  it('should add a signal to internal init object without mutating the passed init object', withDone((done) => {
     const myInit = {method: 'DELETE'};
     const fetch$ = fromFetch('/bar', myInit);
     fetch$.subscribe({
@@ -219,9 +220,9 @@ describe('fromFetch', () => {
     expect(mockFetch.calls[0].init!.method).to.equal(myInit.method);
     expect(mockFetch.calls[0].init).not.to.equal(myInit);
     expect(mockFetch.calls[0].init!.signal).not.to.be.undefined;
-  });
+  }));
 
-  it('should treat passed signals as a cancellation token which triggers an error', (done) => {
+  it('should treat passed signals as a cancellation token which triggers an error', withDone((done) => {
     const controller = new MockAbortController();
     const signal = controller.signal as any;
     const fetch$ = fromFetch('/foo', { signal });
@@ -235,9 +236,9 @@ describe('fromFetch', () => {
     expect(mockFetch.calls[0].init!.signal!.aborted).to.be.true;
     // The subscription will not be closed until the error fires when the promise resolves.
     expect(subscription.closed).to.be.false;
-  });
+  }));
 
-  it('should treat passed already aborted signals as a cancellation token which triggers an error', (done) => {
+  it('should treat passed already aborted signals as a cancellation token which triggers an error', withDone((done) => {
     const controller = new MockAbortController();
     controller.abort();
     const signal = controller.signal as any;
@@ -251,9 +252,9 @@ describe('fromFetch', () => {
     expect(mockFetch.calls[0].init!.signal!.aborted).to.be.true;
     // The subscription will not be closed until the error fires when the promise resolves.
     expect(subscription.closed).to.be.false;
-  });
+  }));
 
-  it('should not leak listeners added to the passed in signal', (done) => {
+  it('should not leak listeners added to the passed in signal', withDone((done) => {
     const controller = new MockAbortController();
     const signal = controller.signal as any;
     const fetch$ = fromFetch('/foo', { signal });
@@ -266,9 +267,9 @@ describe('fromFetch', () => {
         done(error);
       }
     });
-  });
+  }));
 
-  it('should support a selector', (done) => {
+  it('should support a selector', withDone((done) => {
     mockFetch.respondWith = {
       ...OK_RESPONSE,
       text: () => Promise.resolve('bar')
@@ -297,7 +298,7 @@ describe('fromFetch', () => {
         }, 0);
       }
     });
-  });
+  }));
 
   it('should abort when unsubscribed and a selector is specified', () => {
     mockFetch.respondWith = {

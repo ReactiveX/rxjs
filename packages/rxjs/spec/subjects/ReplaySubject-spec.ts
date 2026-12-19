@@ -3,6 +3,7 @@ import { ReplaySubject, Subject, of } from 'rxjs';
 import { mergeMapTo, tap } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {ReplaySubject} */
 describe('ReplaySubject', () => {
@@ -32,86 +33,98 @@ describe('ReplaySubject', () => {
     expect(results).to.deep.equal([1, 2, 3]);
   });
 
-  it('should replay values upon subscription', (done) => {
-    const subject = new ReplaySubject<number>();
-    const expects = [1, 2, 3];
-    let i = 0;
-    subject.next(1);
-    subject.next(2);
-    subject.next(3);
-    subject.subscribe({
-      next: (x: number) => {
-        expect(x).to.equal(expects[i++]);
-        if (i === 3) {
-          subject.complete();
-        }
-      },
-      error: (err: any) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        done();
-      },
-    });
-  });
+  it(
+    'should replay values upon subscription',
+    withDone((done) => {
+      const subject = new ReplaySubject<number>();
+      const expects = [1, 2, 3];
+      let i = 0;
+      subject.next(1);
+      subject.next(2);
+      subject.next(3);
+      subject.subscribe({
+        next: (x: number) => {
+          expect(x).to.equal(expects[i++]);
+          if (i === 3) {
+            subject.complete();
+          }
+        },
+        error: (err: any) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          done();
+        },
+      });
+    })
+  );
 
-  it('should replay values and complete', (done) => {
-    const subject = new ReplaySubject<number>();
-    const expects = [1, 2, 3];
-    let i = 0;
-    subject.next(1);
-    subject.next(2);
-    subject.next(3);
-    subject.complete();
-    subject.subscribe({
-      next: (x: number) => {
-        expect(x).to.equal(expects[i++]);
-      },
-      complete: done,
-    });
-  });
+  it(
+    'should replay values and complete',
+    withDone((done) => {
+      const subject = new ReplaySubject<number>();
+      const expects = [1, 2, 3];
+      let i = 0;
+      subject.next(1);
+      subject.next(2);
+      subject.next(3);
+      subject.complete();
+      subject.subscribe({
+        next: (x: number) => {
+          expect(x).to.equal(expects[i++]);
+        },
+        complete: done,
+      });
+    })
+  );
 
-  it('should replay values and error', (done) => {
-    const subject = new ReplaySubject<number>();
-    const expects = [1, 2, 3];
-    let i = 0;
-    subject.next(1);
-    subject.next(2);
-    subject.next(3);
-    subject.error('fooey');
-    subject.subscribe({
-      next: (x: number) => {
-        expect(x).to.equal(expects[i++]);
-      },
-      error: (err: any) => {
-        expect(err).to.equal('fooey');
-        done();
-      },
-    });
-  });
+  it(
+    'should replay values and error',
+    withDone((done) => {
+      const subject = new ReplaySubject<number>();
+      const expects = [1, 2, 3];
+      let i = 0;
+      subject.next(1);
+      subject.next(2);
+      subject.next(3);
+      subject.error('fooey');
+      subject.subscribe({
+        next: (x: number) => {
+          expect(x).to.equal(expects[i++]);
+        },
+        error: (err: any) => {
+          expect(err).to.equal('fooey');
+          done();
+        },
+      });
+    })
+  );
 
-  it('should only replay values within its buffer size', (done) => {
-    const subject = new ReplaySubject<number>(2);
-    const expects = [2, 3];
-    let i = 0;
-    subject.next(1);
-    subject.next(2);
-    subject.next(3);
-    subject.subscribe({
-      next: (x: number) => {
-        expect(x).to.equal(expects[i++]);
-        if (i === 2) {
-          subject.complete();
-        }
-      },
-      error: (err: any) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        done();
-      },
-    });
-  });
+  it(
+    'should only replay values within its buffer size',
+    withDone((done) => {
+      const subject = new ReplaySubject<number>(2);
+      const expects = [2, 3];
+      let i = 0;
+      subject.next(1);
+      subject.next(2);
+      subject.next(3);
+      subject.subscribe({
+        next: (x: number) => {
+          expect(x).to.equal(expects[i++]);
+          if (i === 2) {
+            subject.complete();
+          }
+        },
+        error: (err: any) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          done();
+        },
+      });
+    })
+  );
 
   describe('with bufferSize=2', () => {
     it('should replay 2 previous values when subscribed', () => {

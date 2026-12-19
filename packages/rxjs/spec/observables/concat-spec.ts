@@ -5,6 +5,7 @@ import { asyncScheduler, queueScheduler, concat, of, scheduled, defer, Observabl
 import { mergeMap } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {concat} */
 describe('static concat', () => {
@@ -389,36 +390,42 @@ describe('static concat', () => {
     });
   });
 
-  it('should concat an immediately-scheduled source with an immediately-scheduled second', (done) => {
-    const a = scheduled([1, 2, 3], queueScheduler);
-    const b = scheduled([4, 5, 6, 7, 8], queueScheduler);
-    const r = [1, 2, 3, 4, 5, 6, 7, 8];
+  it(
+    'should concat an immediately-scheduled source with an immediately-scheduled second',
+    withDone((done) => {
+      const a = scheduled([1, 2, 3], queueScheduler);
+      const b = scheduled([4, 5, 6, 7, 8], queueScheduler);
+      const r = [1, 2, 3, 4, 5, 6, 7, 8];
 
-    concat(a, b, queueScheduler).subscribe({
-      next: (vals) => {
-        expect(vals).to.equal(r.shift());
-      },
-      complete: done,
-    });
-  });
+      concat(a, b, queueScheduler).subscribe({
+        next: (vals) => {
+          expect(vals).to.equal(r.shift());
+        },
+        complete: done,
+      });
+    })
+  );
 
-  it("should use the scheduler even when one Observable is concat'd", (done) => {
-    let e1Subscribed = false;
-    const e1 = defer(() => {
-      e1Subscribed = true;
-      return of('a');
-    });
+  it(
+    "should use the scheduler even when one Observable is concat'd",
+    withDone((done) => {
+      let e1Subscribed = false;
+      const e1 = defer(() => {
+        e1Subscribed = true;
+        return of('a');
+      });
 
-    concat(e1, asyncScheduler).subscribe({
-      error: done,
-      complete: () => {
-        expect(e1Subscribed).to.be.true;
-        done();
-      },
-    });
+      concat(e1, asyncScheduler).subscribe({
+        error: done,
+        complete: () => {
+          expect(e1Subscribed).to.be.true;
+          done();
+        },
+      });
 
-    expect(e1Subscribed).to.be.false;
-  });
+      expect(e1Subscribed).to.be.false;
+    })
+  );
 
   it('should return passed observable if no scheduler was passed', () => {
     rxTestScheduler.run(({ cold, expectObservable }) => {

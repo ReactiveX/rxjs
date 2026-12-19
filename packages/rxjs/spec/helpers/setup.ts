@@ -1,64 +1,23 @@
 /**
- * Setup globals for the mocha unit tests such as injecting polyfills
- **/
-
+ * Global setup for the unit tests (loaded by vitest via `setupFiles`).
+ */
 import * as chai from 'chai';
-import * as sinonChai from 'sinon-chai';
-
-if (typeof Symbol !== 'function') {
-  let id = 0;
-  const symbolFn: any = (description: string) =>
-    `Symbol_${id++} ${description} (RxJS Testing Polyfill)`;
-
-  // eslint-disable-next-line no-global-assign
-  Symbol = symbolFn;
-}
+import sinonChai from 'sinon-chai';
 
 if (!(Symbol as any).observable) {
   (Symbol as any).observable = Symbol('Symbol.observable polyfill from RxJS Testing');
 }
 
-/** Polyfill requestAnimationFrame for testing animationFrameScheduler scheduler in Node */
-// http://paulirish.com/2011/requestanimationframe-for-smart-animating/
-// http://my.opera.com/emoller/blog/2011/12/20/requestanimationframe-for-smart-er-animating
-
-// requestAnimationFrame polyfill by Erik Möller. fixes from Paul Irish and Tino Zijdel
-
-// MIT license
-
-(function(this: any, window: any) {
-  window = window || this;
+/** Node has no requestAnimationFrame; emulate a 60fps frame clock for animationFrameScheduler tests. */
+if (!globalThis.requestAnimationFrame) {
   let lastTime = 0;
-  const vendors = ['ms', 'moz', 'webkit', 'o'];
-  for (let x = 0; x < vendors.length && !window.requestAnimationFrame; ++x) {
-      window.requestAnimationFrame = window[vendors[x] + 'RequestAnimationFrame'];
-      window.cancelAnimationFrame = window[vendors[x] + 'CancelAnimationFrame']
-                                 || window[vendors[x] + 'CancelRequestAnimationFrame'];
-  }
-
-  if (!window.requestAnimationFrame) {
-      window.requestAnimationFrame = (callback: (...args: unknown[]) => any, element: any) => {
-          const currTime = new Date().getTime();
-          const timeToCall = Math.max(0, 16 - (currTime - lastTime));
-          const id = window.setTimeout(() => { callback(currTime + timeToCall); },
-            timeToCall);
-          lastTime = currTime + timeToCall;
-          return id;
-      };
-  }
-
-  if (!window.cancelAnimationFrame) {
-      window.cancelAnimationFrame = (id: number) => {
-          clearTimeout(id);
-      };
-  }
-}(global));
-
-// Polyfill Symbol.dispose for testing
-if (typeof Symbol.dispose !== 'symbol') {
-  (Symbol as any).dispose = Symbol('dispose polyfill');
+  globalThis.requestAnimationFrame = (callback: FrameRequestCallback) => {
+    const currTime = Date.now();
+    const timeToCall = Math.max(0, 16 - (currTime - lastTime));
+    lastTime = currTime + timeToCall;
+    return setTimeout(() => callback(currTime + timeToCall), timeToCall) as unknown as number;
+  };
+  globalThis.cancelAnimationFrame = (id: number) => clearTimeout(id);
 }
 
-
-//setup sinon-chai
 chai.use(sinonChai);

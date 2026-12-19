@@ -4,6 +4,7 @@ import { tap, mergeMapTo } from 'rxjs/operators';
 import { asInteropSubject } from '../helpers/interop-helper';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {BehaviorSubject} */
 describe('BehaviorSubject', () => {
@@ -79,44 +80,50 @@ describe('BehaviorSubject', () => {
     expect(subject.value).to.equal('bunny');
   });
 
-  it('should start with an initialization value', (done) => {
-    const subject = new BehaviorSubject('foo');
-    const expected = ['foo', 'bar'];
-    let i = 0;
+  it(
+    'should start with an initialization value',
+    withDone((done) => {
+      const subject = new BehaviorSubject('foo');
+      const expected = ['foo', 'bar'];
+      let i = 0;
 
-    subject.subscribe({
-      next: (x: string) => {
+      subject.subscribe({
+        next: (x: string) => {
+          expect(x).to.equal(expected[i++]);
+        },
+        complete: done,
+      });
+
+      subject.next('bar');
+      subject.complete();
+    })
+  );
+
+  it(
+    'should pump values to multiple subscribers',
+    withDone((done) => {
+      const subject = new BehaviorSubject('init');
+      const expected = ['init', 'foo', 'bar'];
+      let i = 0;
+      let j = 0;
+
+      subject.subscribe((x: string) => {
         expect(x).to.equal(expected[i++]);
-      },
-      complete: done,
-    });
+      });
 
-    subject.next('bar');
-    subject.complete();
-  });
+      subject.subscribe({
+        next: (x: string) => {
+          expect(x).to.equal(expected[j++]);
+        },
+        complete: done,
+      });
 
-  it('should pump values to multiple subscribers', (done) => {
-    const subject = new BehaviorSubject('init');
-    const expected = ['init', 'foo', 'bar'];
-    let i = 0;
-    let j = 0;
-
-    subject.subscribe((x: string) => {
-      expect(x).to.equal(expected[i++]);
-    });
-
-    subject.subscribe({
-      next: (x: string) => {
-        expect(x).to.equal(expected[j++]);
-      },
-      complete: done,
-    });
-
-    expect(subject.observers.length).to.equal(2);
-    subject.next('foo');
-    subject.next('bar');
-    subject.complete();
-  });
+      expect(subject.observers.length).to.equal(2);
+      subject.next('foo');
+      subject.next('bar');
+      subject.complete();
+    })
+  );
 
   it('should not pass values nexted after a complete', () => {
     const subject = new BehaviorSubject('init');
@@ -137,24 +144,27 @@ describe('BehaviorSubject', () => {
     expect(results).to.deep.equal(['init', 'foo']);
   });
 
-  it('should clean out unsubscribed subscribers', (done) => {
-    const subject = new BehaviorSubject('init');
+  it(
+    'should clean out unsubscribed subscribers',
+    withDone((done) => {
+      const subject = new BehaviorSubject('init');
 
-    const sub1 = subject.subscribe((x: string) => {
-      expect(x).to.equal('init');
-    });
+      const sub1 = subject.subscribe((x: string) => {
+        expect(x).to.equal('init');
+      });
 
-    const sub2 = subject.subscribe((x: string) => {
-      expect(x).to.equal('init');
-    });
+      const sub2 = subject.subscribe((x: string) => {
+        expect(x).to.equal('init');
+      });
 
-    expect(subject.observers.length).to.equal(2);
-    sub1.unsubscribe();
-    expect(subject.observers.length).to.equal(1);
-    sub2.unsubscribe();
-    expect(subject.observers.length).to.equal(0);
-    done();
-  });
+      expect(subject.observers.length).to.equal(2);
+      sub1.unsubscribe();
+      expect(subject.observers.length).to.equal(1);
+      sub2.unsubscribe();
+      expect(subject.observers.length).to.equal(0);
+      done();
+    })
+  );
 
   it('should replay the previous value when subscribed', () => {
     testScheduler.run(({ hot, expectObservable }) => {
@@ -212,49 +222,55 @@ describe('BehaviorSubject', () => {
     });
   });
 
-  it('should be an Observer which can be given to Observable.subscribe', (done) => {
-    const source = of(1, 2, 3, 4, 5);
-    const subject = new BehaviorSubject(0);
-    const expected = [0, 1, 2, 3, 4, 5];
+  it(
+    'should be an Observer which can be given to Observable.subscribe',
+    withDone((done) => {
+      const source = of(1, 2, 3, 4, 5);
+      const subject = new BehaviorSubject(0);
+      const expected = [0, 1, 2, 3, 4, 5];
 
-    subject.subscribe({
-      next: (x: number) => {
-        expect(x).to.equal(expected.shift());
-      },
-      error: (x) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        expect(subject.value).to.equal(5);
-        done();
-      },
-    });
+      subject.subscribe({
+        next: (x: number) => {
+          expect(x).to.equal(expected.shift());
+        },
+        error: (x) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          expect(subject.value).to.equal(5);
+          done();
+        },
+      });
 
-    source.subscribe(subject);
-  });
+      source.subscribe(subject);
+    })
+  );
 
-  it('should be an Observer which can be given to an interop source', (done) => {
-    // This test reproduces a bug reported in this issue:
-    // https://github.com/ReactiveX/rxjs/issues/5105
-    // However, it cannot easily be fixed. See this comment:
-    // https://github.com/ReactiveX/rxjs/issues/5105#issuecomment-578405446
-    const source = of(1, 2, 3, 4, 5);
-    const subject = new BehaviorSubject(0);
-    const expected = [0, 1, 2, 3, 4, 5];
+  it(
+    'should be an Observer which can be given to an interop source',
+    withDone((done) => {
+      // This test reproduces a bug reported in this issue:
+      // https://github.com/ReactiveX/rxjs/issues/5105
+      // However, it cannot easily be fixed. See this comment:
+      // https://github.com/ReactiveX/rxjs/issues/5105#issuecomment-578405446
+      const source = of(1, 2, 3, 4, 5);
+      const subject = new BehaviorSubject(0);
+      const expected = [0, 1, 2, 3, 4, 5];
 
-    subject.subscribe({
-      next: (x: number) => {
-        expect(x).to.equal(expected.shift());
-      },
-      error: (x) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        expect(subject.value).to.equal(5);
-        done();
-      },
-    });
+      subject.subscribe({
+        next: (x: number) => {
+          expect(x).to.equal(expected.shift());
+        },
+        error: (x) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          expect(subject.value).to.equal(5);
+          done();
+        },
+      });
 
-    source.subscribe(asInteropSubject(subject));
-  });
+      source.subscribe(asInteropSubject(subject));
+    })
+  );
 });

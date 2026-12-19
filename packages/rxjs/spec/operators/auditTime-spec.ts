@@ -3,6 +3,7 @@ import { of } from 'rxjs';
 import { auditTime, mergeMap } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {auditTime} */
 describe('auditTime', () => {
@@ -28,15 +29,18 @@ describe('auditTime', () => {
     });
   });
 
-  it('should auditTime events by 5 time units', (done) => {
-    const expected = 3;
-    of(1, 2, 3)
-      .pipe(auditTime(5))
-      .subscribe((x: number) => {
-        expect(x).to.equal(expected);
-        done();
-      });
-  });
+  it(
+    'should auditTime events by 5 time units',
+    withDone((done) => {
+      const expected = 3;
+      of(1, 2, 3)
+        .pipe(auditTime(5))
+        .subscribe((x: number) => {
+          expect(x).to.equal(expected);
+          done();
+        });
+    })
+  );
 
   it('should auditTime events multiple times', () => {
     testScheduler.run(({ hot, time, expectObservable, expectSubscriptions }) => {

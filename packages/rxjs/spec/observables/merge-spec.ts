@@ -5,6 +5,7 @@ import { TestScheduler } from 'rxjs/testing';
 import { merge, of, Observable, defer, asyncScheduler } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {merge} */
 describe('static merge(...observables)', () => {
@@ -329,23 +330,26 @@ describe('merge(...observables, Scheduler, number)', () => {
     });
   });
 
-  it('should use the scheduler even when one Observable is merged', (done) => {
-    let e1Subscribed = false;
-    const e1 = defer(() => {
-      e1Subscribed = true;
-      return of('a');
-    });
+  it(
+    'should use the scheduler even when one Observable is merged',
+    withDone((done) => {
+      let e1Subscribed = false;
+      const e1 = defer(() => {
+        e1Subscribed = true;
+        return of('a');
+      });
 
-    merge(e1, asyncScheduler).subscribe({
-      error: done,
-      complete: () => {
-        expect(e1Subscribed).to.be.true;
-        done();
-      },
-    });
+      merge(e1, asyncScheduler).subscribe({
+        error: done,
+        complete: () => {
+          expect(e1Subscribed).to.be.true;
+          done();
+        },
+      });
 
-    expect(e1Subscribed).to.be.false;
-  });
+      expect(e1Subscribed).to.be.false;
+    })
+  );
 
   it('should deem a single array argument to be an ObservableInput', () => {
     rxTestScheduler.run(({ expectObservable }) => {

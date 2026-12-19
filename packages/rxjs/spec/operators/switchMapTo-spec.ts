@@ -3,6 +3,7 @@ import { Observable, of } from 'rxjs';
 import { switchMapTo, mergeMap, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {switchMapTo} */
 describe('switchMapTo', () => {
@@ -29,16 +30,19 @@ describe('switchMapTo', () => {
     });
   });
 
-  it('should switch a synchronous many outer to a synchronous many inner', (done) => {
-    const a = of(1, 2, 3);
-    const expected = ['a', 'b', 'c', 'a', 'b', 'c', 'a', 'b', 'c'];
-    a.pipe(switchMapTo(of('a', 'b', 'c'))).subscribe({
-      next(x) {
-        expect(x).to.equal(expected.shift());
-      },
-      complete: done,
-    });
-  });
+  it(
+    'should switch a synchronous many outer to a synchronous many inner',
+    withDone((done) => {
+      const a = of(1, 2, 3);
+      const expected = ['a', 'b', 'c', 'a', 'b', 'c', 'a', 'b', 'c'];
+      a.pipe(switchMapTo(of('a', 'b', 'c'))).subscribe({
+        next(x) {
+          expect(x).to.equal(expected.shift());
+        },
+        complete: done,
+      });
+    })
+  );
 
   it('should unsub inner observables', () => {
     let unsubbed = 0;

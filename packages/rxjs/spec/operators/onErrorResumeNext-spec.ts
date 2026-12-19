@@ -4,6 +4,7 @@ import { onErrorResumeNextWith, take, finalize, tap } from 'rxjs/operators';
 import { concat, throwError, of, Observable } from 'rxjs';
 import { asInteropObservable } from '../helpers/interop-helper';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 describe('onErrorResumeNextWith', () => {
   let testScheduler: TestScheduler;
@@ -207,26 +208,29 @@ describe('onErrorResumeNextWith', () => {
     });
   });
 
-  it('should work with promise', (done) => {
-    const expected = [1, 2];
-    const source = concat(
-      of(1),
-      throwError(() => 'meh')
-    );
+  it(
+    'should work with promise',
+    withDone((done) => {
+      const expected = [1, 2];
+      const source = concat(
+        of(1),
+        throwError(() => 'meh')
+      );
 
-    source.pipe(onErrorResumeNextWith(Promise.resolve(2))).subscribe({
-      next: (x) => {
-        expect(expected.shift()).to.equal(x);
-      },
-      error: () => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        expect(expected).to.be.empty;
-        done();
-      },
-    });
-  });
+      source.pipe(onErrorResumeNextWith(Promise.resolve(2))).subscribe({
+        next: (x) => {
+          expect(expected.shift()).to.equal(x);
+        },
+        error: () => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          expect(expected).to.be.empty;
+          done();
+        },
+      });
+    })
+  );
 
   it('should skip invalid sources and move on', () => {
     const results: any[] = [];

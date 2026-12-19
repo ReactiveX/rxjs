@@ -4,6 +4,7 @@ import { EmptyError, finalize, forkJoin, map, of, timer } from 'rxjs';
 import { lowerCaseO } from '../helpers/test-helper';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {forkJoin} */
 describe('forkJoin', () => {
@@ -129,16 +130,19 @@ describe('forkJoin', () => {
       });
     });
 
-    it('should accept promise', (done) => {
-      rxTestScheduler.run(() => {
-        const e1 = forkJoin([of(1), Promise.resolve(2)]);
+    it(
+      'should accept promise',
+      withDone((done) => {
+        rxTestScheduler.run(() => {
+          const e1 = forkJoin([of(1), Promise.resolve(2)]);
 
-        e1.subscribe({
-          next: (x) => expect(x).to.deep.equal([1, 2]),
-          complete: done,
+          e1.subscribe({
+            next: (x) => expect(x).to.deep.equal([1, 2]),
+            complete: done,
+          });
         });
-      });
-    });
+      })
+    );
 
     it('should accept array of observables', () => {
       rxTestScheduler.run(({ hot, expectObservable }) => {
@@ -384,17 +388,20 @@ describe('forkJoin', () => {
       });
     });
 
-    it('should accept promise', (done) => {
-      const e1 = forkJoin({
-        foo: of(1),
-        bar: Promise.resolve(2),
-      });
+    it(
+      'should accept promise',
+      withDone((done) => {
+        const e1 = forkJoin({
+          foo: of(1),
+          bar: Promise.resolve(2),
+        });
 
-      e1.subscribe({
-        next: (x) => expect(x).to.deep.equal({ foo: 1, bar: 2 }),
-        complete: done,
-      });
-    });
+        e1.subscribe({
+          next: (x) => expect(x).to.deep.equal({ foo: 1, bar: 2 }),
+          complete: done,
+        });
+      })
+    );
 
     it('should accept an object of observables', () => {
       rxTestScheduler.run(({ hot, expectObservable }) => {
@@ -483,20 +490,23 @@ describe('forkJoin', () => {
     });
 
     // TODO(benlesh): this is the wrong behavior, it should probably throw right away.
-    it('should have same v5/v6 throwing behavior full argument of null', (done) => {
-      rxTestScheduler.run(() => {
-        // It doesn't throw when you pass null
-        expect(() => forkJoin(null as any)).not.to.throw();
+    it(
+      'should have same v5/v6 throwing behavior full argument of null',
+      withDone((done) => {
+        rxTestScheduler.run(() => {
+          // It doesn't throw when you pass null
+          expect(() => forkJoin(null as any)).not.to.throw();
 
-        // It doesn't even throw if you subscribe to forkJoin(null).
-        expect(() =>
-          forkJoin(null as any).subscribe({
-            // It sends the error to the subscription.
-            error: () => done(),
-          })
-        ).not.to.throw();
-      });
-    });
+          // It doesn't even throw if you subscribe to forkJoin(null).
+          expect(() =>
+            forkJoin(null as any).subscribe({
+              // It sends the error to the subscription.
+              error: () => done(),
+            })
+          ).not.to.throw();
+        });
+      })
+    );
 
     it('should complete if sources object is empty', () => {
       rxTestScheduler.run(({ expectObservable }) => {
@@ -582,18 +592,21 @@ describe('forkJoin', () => {
       });
     });
 
-    it('should accept promise as the first arg', (done) => {
-      const e1 = forkJoin(Promise.resolve(1));
-      const values: number[][] = [];
+    it(
+      'should accept promise as the first arg',
+      withDone((done) => {
+        const e1 = forkJoin(Promise.resolve(1));
+        const values: number[][] = [];
 
-      e1.subscribe({
-        next: (x) => values.push(x),
-        complete: () => {
-          expect(values).to.deep.equal([[1]]);
-          done();
-        },
-      });
-    });
+        e1.subscribe({
+          next: (x) => values.push(x),
+          complete: () => {
+            expect(values).to.deep.equal([[1]]);
+            done();
+          },
+        });
+      })
+    );
 
     it('should error on early completion of an inner observable', () => {
       rxTestScheduler.run(({ hot, expectObservable }) => {

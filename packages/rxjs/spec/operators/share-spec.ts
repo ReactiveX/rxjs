@@ -19,6 +19,7 @@ import {
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
 import { spy } from 'sinon';
+import { withDone } from '../helpers/withDone';
 
 const syncNotify = of(1);
 const asapNotify = scheduled(syncNotify, asapScheduler);
@@ -802,37 +803,71 @@ describe('share', () => {
         config.onUnhandledError = null;
       });
 
-      it('should not reset on refCount 0 if reset notifier errors before emitting any value', (done) => {
-        const error = new Error();
-        let calls = 0;
+      it(
+        'should not reset on refCount 0 if reset notifier errors before emitting any value',
+        withDone((done) => {
+          const error = new Error();
+          let calls = 0;
 
-        config.onUnhandledError = spy((err) => {
-          calls++;
-          expect(err).to.equal(error);
-          if (calls === 2) {
+          config.onUnhandledError = spy((err) => {
+            calls++;
+            expect(err).to.equal(error);
+            if (calls === 2) {
+              done();
+            }
+          });
+
+          rxTest.run(({ hot, cold, expectObservable, expectSubscriptions }) => {
+            const source = hot('       ---1---2---3---4---(5 )---|');
+            const sourceSubs = '       ^------------------(- )---!';
+            const expected = '         ---1---2-------4---(5|)    ';
+            const subscription = '     ^------------------(- )    ';
+            const firstPause = cold('         ------|             ');
+            const reset = cold('              --#                 ', undefined, error);
+            // reset: '                                   (- )-#  '
+
+            const sharedSource = source.pipe(share({ resetOnRefCountZero: () => reset }), take(2));
+
+            const result = concat(sharedSource, firstPause, sharedSource);
+
+            expectObservable(result, subscription).toBe(expected);
+            expectSubscriptions(source.subscriptions).toBe(sourceSubs);
+          });
+        })
+      );
+
+      it(
+        'should not reset on error if reset notifier errors before emitting any value',
+        withDone((done) => {
+          const error = new Error();
+
+          config.onUnhandledError = spy((err) => {
+            expect(err).to.equal(error);
             done();
-          }
-        });
+          });
 
-        rxTest.run(({ hot, cold, expectObservable, expectSubscriptions }) => {
-          const source = hot('       ---1---2---3---4---(5 )---|');
-          const sourceSubs = '       ^------------------(- )---!';
-          const expected = '         ---1---2-------4---(5|)    ';
-          const subscription = '     ^------------------(- )    ';
-          const firstPause = cold('         ------|             ');
-          const reset = cold('              --#                 ', undefined, error);
-          // reset: '                                   (- )-#  '
+          rxTest.run(({ cold, expectObservable, expectSubscriptions }) => {
+            const source = cold('    ---1---2---#   ');
+            const sourceSubs = '     ^----------!   ';
+            const expected = '       ---1---2------#';
+            const subscription = '   ^--------------';
+            const firstPause = cold('       -------|');
+            const reset = cold('                --# ', undefined, error);
 
-          const sharedSource = source.pipe(share({ resetOnRefCountZero: () => reset }), take(2));
+            const sharedSource = source.pipe(share({ resetOnError: () => reset, resetOnRefCountZero: false }), take(2));
 
-          const result = concat(sharedSource, firstPause, sharedSource);
+            const result = concat(sharedSource, firstPause, sharedSource);
 
-          expectObservable(result, subscription).toBe(expected);
-          expectSubscriptions(source.subscriptions).toBe(sourceSubs);
-        });
-      });
+            expectObservable(result, subscription).toBe(expected);
+            expectSubscriptions(source.subscriptions).toBe(sourceSubs);
+          });
+        })
+      );
+    });
 
-      it('should not reset on error if reset notifier errors before emitting any value', (done) => {
+    it(
+      'should not reset on complete if reset notifier errors before emitting any value',
+      withDone((done) => {
         const error = new Error();
 
         config.onUnhandledError = spy((err) => {
@@ -841,47 +876,22 @@ describe('share', () => {
         });
 
         rxTest.run(({ cold, expectObservable, expectSubscriptions }) => {
-          const source = cold('    ---1---2---#   ');
+          const source = cold('    ---1---2---|   ');
           const sourceSubs = '     ^----------!   ';
-          const expected = '       ---1---2------#';
+          const expected = '       ---1---2------|';
           const subscription = '   ^--------------';
           const firstPause = cold('       -------|');
           const reset = cold('                --# ', undefined, error);
 
-          const sharedSource = source.pipe(share({ resetOnError: () => reset, resetOnRefCountZero: false }), take(2));
+          const sharedSource = source.pipe(share({ resetOnComplete: () => reset, resetOnRefCountZero: false }), take(2));
 
           const result = concat(sharedSource, firstPause, sharedSource);
 
           expectObservable(result, subscription).toBe(expected);
           expectSubscriptions(source.subscriptions).toBe(sourceSubs);
         });
-      });
-    });
-
-    it('should not reset on complete if reset notifier errors before emitting any value', (done) => {
-      const error = new Error();
-
-      config.onUnhandledError = spy((err) => {
-        expect(err).to.equal(error);
-        done();
-      });
-
-      rxTest.run(({ cold, expectObservable, expectSubscriptions }) => {
-        const source = cold('    ---1---2---|   ');
-        const sourceSubs = '     ^----------!   ';
-        const expected = '       ---1---2------|';
-        const subscription = '   ^--------------';
-        const firstPause = cold('       -------|');
-        const reset = cold('                --# ', undefined, error);
-
-        const sharedSource = source.pipe(share({ resetOnComplete: () => reset, resetOnRefCountZero: false }), take(2));
-
-        const result = concat(sharedSource, firstPause, sharedSource);
-
-        expectObservable(result, subscription).toBe(expected);
-        expectSubscriptions(source.subscriptions).toBe(sourceSubs);
-      });
-    });
+      })
+    );
   });
 
   it('should not call "resetOnRefCountZero" on error', () => {

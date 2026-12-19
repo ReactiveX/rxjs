@@ -3,6 +3,7 @@ import { NEVER, timer, of, EMPTY, concat, Subject, Observable } from 'rxjs';
 import { debounce, mergeMap, mapTo, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {debounce} */
 describe('debounce', () => {
@@ -458,61 +459,67 @@ describe('debounce', () => {
     });
   });
 
-  it('should delay by promise resolves', (done) => {
-    const e1 = concat(of(1), timer(10).pipe(mapTo(2)), timer(10).pipe(mapTo(3)), timer(100).pipe(mapTo(4)));
-    const expected = [1, 2, 3, 4];
+  it(
+    'should delay by promise resolves',
+    withDone((done) => {
+      const e1 = concat(of(1), timer(10).pipe(mapTo(2)), timer(10).pipe(mapTo(3)), timer(100).pipe(mapTo(4)));
+      const expected = [1, 2, 3, 4];
 
-    e1.pipe(
-      debounce(() => {
-        return new Promise((resolve: any) => {
-          resolve(42);
-        });
-      })
-    ).subscribe({
-      next: (x: number) => {
-        expect(x).to.equal(expected.shift());
-      },
-      error: (x) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        expect(expected.length).to.equal(0);
-        done();
-      },
-    });
-  });
-
-  it('should raises error when promise rejects', (done) => {
-    const e1 = concat(of(1), timer(10).pipe(mapTo(2)), timer(10).pipe(mapTo(3)), timer(100).pipe(mapTo(4)));
-    const expected = [1, 2];
-    const error = new Error('error');
-
-    e1.pipe(
-      debounce((x: number) => {
-        if (x === 3) {
-          return new Promise((resolve: any, reject: any) => {
-            reject(error);
-          });
-        } else {
+      e1.pipe(
+        debounce(() => {
           return new Promise((resolve: any) => {
             resolve(42);
           });
-        }
-      })
-    ).subscribe({
-      next: (x: number) => {
-        expect(x).to.equal(expected.shift());
-      },
-      error: (err: any) => {
-        expect(err).to.be.an('error', 'error');
-        expect(expected.length).to.equal(0);
-        done();
-      },
-      complete: () => {
-        done(new Error('should not be called'));
-      },
-    });
-  });
+        })
+      ).subscribe({
+        next: (x: number) => {
+          expect(x).to.equal(expected.shift());
+        },
+        error: (x) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          expect(expected.length).to.equal(0);
+          done();
+        },
+      });
+    })
+  );
+
+  it(
+    'should raises error when promise rejects',
+    withDone((done) => {
+      const e1 = concat(of(1), timer(10).pipe(mapTo(2)), timer(10).pipe(mapTo(3)), timer(100).pipe(mapTo(4)));
+      const expected = [1, 2];
+      const error = new Error('error');
+
+      e1.pipe(
+        debounce((x: number) => {
+          if (x === 3) {
+            return new Promise((resolve: any, reject: any) => {
+              reject(error);
+            });
+          } else {
+            return new Promise((resolve: any) => {
+              resolve(42);
+            });
+          }
+        })
+      ).subscribe({
+        next: (x: number) => {
+          expect(x).to.equal(expected.shift());
+        },
+        error: (err: any) => {
+          expect(err).to.be.an('error', 'error');
+          expect(expected.length).to.equal(0);
+          done();
+        },
+        complete: () => {
+          done(new Error('should not be called'));
+        },
+      });
+    })
+  );
 
   it('should debounce correctly when synchronously reentered', () => {
     const results: number[] = [];

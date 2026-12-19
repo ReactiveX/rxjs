@@ -1,9 +1,10 @@
 import { expect } from 'chai';
 // TODO: import was changed due to the fact that at startup the test referred to rxjs from node_modules
 import { Immediate, TestTools } from '../../src/internal/util/Immediate';
+import { withDone } from '../helpers/withDone';
 
 describe('Immediate', () => {
-  it('should schedule on the next microtask', (done) => {
+  it('should schedule on the next microtask', withDone((done) => {
     const results: number[] = [];
     results.push(1);
     setTimeout(() => results.push(5));
@@ -15,9 +16,9 @@ describe('Immediate', () => {
       expect(results).to.deep.equal([1, 2, 3, 4, 5]);
       done();
     });
-  });
+  }));
 
-  it('should cancel the task with clearImmediate', (done) => {
+  it('should cancel the task with clearImmediate', withDone((done) => {
     const results: number[] = [];
     results.push(1);
     setTimeout(() => results.push(5));
@@ -30,9 +31,9 @@ describe('Immediate', () => {
       expect(results).to.deep.equal([1, 2, 4, 5]);
       done();
     });
-  });
+  }));
 
-  it('should clear the task after execution', (done) => {
+  it('should clear the task after execution', withDone((done) => {
     const results: number[] = [];
     Immediate.setImmediate(() => results.push(1));
     Immediate.setImmediate(() => results.push(2));
@@ -42,5 +43,5 @@ describe('Immediate', () => {
       expect(number).to.equal(0);
       done();
     });
-  });
+  }));
 });

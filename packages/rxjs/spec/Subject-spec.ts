@@ -4,6 +4,7 @@ import { Subject, Observable, AsyncSubject, of, config, Subscriber, noop, operat
 import { delay } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from './helpers/observableMatcher';
+import { withDone } from './helpers/withDone';
 
 /** @test {Subject} */
 describe('Subject', () => {
@@ -13,7 +14,7 @@ describe('Subject', () => {
     rxTestScheduler = new TestScheduler(observableMatcher);
   });
 
-  it('should allow next with undefined or any when created with no type', (done) => {
+  it('should allow next with undefined or any when created with no type', withDone((done) => {
     const subject = new Subject();
     subject.subscribe({
       next: (x) => {
@@ -26,9 +27,9 @@ describe('Subject', () => {
     subject.next(undefined);
     subject.next(data);
     subject.complete();
-  });
+  }));
 
-  it('should allow empty next when created with void type', (done) => {
+  it('should allow empty next when created with void type', withDone((done) => {
     const subject = new Subject<void>();
     subject.subscribe({
       next: (x) => {
@@ -39,9 +40,9 @@ describe('Subject', () => {
 
     subject.next();
     subject.complete();
-  });
+  }));
 
-  it('should pump values right on through itself', (done) => {
+  it('should pump values right on through itself', withDone((done) => {
     const subject = new Subject<string>();
     const expected = ['foo', 'bar'];
 
@@ -55,9 +56,9 @@ describe('Subject', () => {
     subject.next('foo');
     subject.next('bar');
     subject.complete();
-  });
+  }));
 
-  it('should pump values to multiple subscribers', (done) => {
+  it('should pump values to multiple subscribers', withDone((done) => {
     const subject = new Subject<string>();
     const expected = ['foo', 'bar'];
 
@@ -79,7 +80,7 @@ describe('Subject', () => {
     subject.next('foo');
     subject.next('bar');
     subject.complete();
-  });
+  }));
 
   it('should handle subscribers that arrive and leave at different times, ' + 'subject does not complete', () => {
     const subject = new Subject<number>();
@@ -405,7 +406,7 @@ describe('Subject', () => {
     expect(results).to.deep.equal(['foo']);
   });
 
-  it('should clean out unsubscribed subscribers', (done) => {
+  it('should clean out unsubscribed subscribers', withDone((done) => {
     const subject = new Subject();
 
     const sub1 = subject.subscribe(function (x) {
@@ -422,7 +423,7 @@ describe('Subject', () => {
     sub2.unsubscribe();
     expect(subject.observers.length).to.equal(0);
     done();
-  });
+  }));
 
   it('should expose observed status', () => {
     const subject = new Subject();
@@ -448,7 +449,7 @@ describe('Subject', () => {
     expect(subject.observed).to.equal(false);
   });
 
-  it('should be an Observer which can be given to Observable.subscribe', (done) => {
+  it('should be an Observer which can be given to Observable.subscribe', withDone((done) => {
     const source = of(1, 2, 3, 4, 5);
     const subject = new Subject<number>();
     const expected = [1, 2, 3, 4, 5];
@@ -466,9 +467,9 @@ describe('Subject', () => {
     });
 
     source.subscribe(subject);
-  });
+  }));
 
-  it('should be usable as an Observer of a finite delayed Observable', (done) => {
+  it('should be usable as an Observer of a finite delayed Observable', withDone((done) => {
     const source = of(1, 2, 3).pipe(delay(50));
     const subject = new Subject<number>();
 
@@ -487,7 +488,7 @@ describe('Subject', () => {
     });
 
     source.subscribe(subject);
-  });
+  }));
 
   it('should be closed after unsubscribed', () => {
     const subject = new Subject<string>();
@@ -594,7 +595,7 @@ describe('Subject', () => {
       config.onUnhandledError = null;
     });
 
-    it('should not synchronously error when nexted into', (done) => {
+    it('should not synchronously error when nexted into', withDone((done) => {
       config.onUnhandledError = (err) => {
         expect(err.message).to.equal('Boom!');
         done();
@@ -613,7 +614,7 @@ describe('Subject', () => {
         expect(true).to.be.false;
       }
       expect(true).to.be.true;
-    });
+    }));
   });
 
   describe('many subscribers', () => {

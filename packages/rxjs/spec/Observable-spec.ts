@@ -4,6 +4,7 @@ import { Observable, config, Subscription, Subject, of, throwError, EMPTY } from
 import { map, tap, catchError } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from './helpers/observableMatcher';
+import { withDone } from './helpers/withDone';
 
 // function expectFullObserver(val: any) {
 //   expect(val).to.be.a('object');
@@ -55,7 +56,7 @@ describe('Observable', () => {
   });
 
   describe('forEach', () => {
-    it('should iterate and return a Promise', (done) => {
+    it('should iterate and return a Promise', withDone((done) => {
       const expected = [1, 2, 3];
       const result = of(1, 2, 3)
         .forEach((x) => {
@@ -66,9 +67,9 @@ describe('Observable', () => {
         });
 
       expect(result.then).to.be.a('function');
-    });
+    }));
 
-    it('should reject promise when in error', (done) => {
+    it('should reject promise when in error', withDone((done) => {
       throwError(() => 'bad')
         .forEach(() => {
           done(new Error('should not be called'));
@@ -82,9 +83,9 @@ describe('Observable', () => {
             done();
           }
         );
-    });
+    }));
 
-    it('should reject promise if nextHandler throws', (done) => {
+    it('should reject promise if nextHandler throws', withDone((done) => {
       const results: number[] = [];
 
       of(1, 2, 3)
@@ -106,7 +107,7 @@ describe('Observable', () => {
         .then(() => {
           done();
         });
-    });
+    }));
 
     // it('should handle a synchronous throw from the next handler', () => {
     //   const expected = new Error('I told, you Bobby Boucher, threes are the debil!');
@@ -347,7 +348,7 @@ describe('Observable', () => {
     //   expect(unsubscribeCalled).to.be.true;
     // });
 
-    it('should ignore next messages after unsubscription', (done) => {
+    it('should ignore next messages after unsubscription', withDone((done) => {
       let times = 0;
 
       const subscription = new Observable<number>((observer) => {
@@ -368,9 +369,9 @@ describe('Observable', () => {
             subscription.unsubscribe();
           }
         });
-    });
+    }));
 
-    it('should ignore error messages after unsubscription', (done) => {
+    it('should ignore error messages after unsubscription', withDone((done) => {
       let times = 0;
       let errorCalled = false;
 
@@ -401,9 +402,9 @@ describe('Observable', () => {
             errorCalled = true;
           },
         });
-    });
+    }));
 
-    it('should ignore complete messages after unsubscription', (done) => {
+    it('should ignore complete messages after unsubscription', withDone((done) => {
       let times = 0;
       let completeCalled = false;
 
@@ -434,13 +435,13 @@ describe('Observable', () => {
             completeCalled = true;
           },
         });
-    });
+    }));
 
     describe('when called with an anonymous observer', () => {
       it(
         'should accept an anonymous observer with just a next function and call the next function in the context' +
           ' of the anonymous observer',
-        (done) => {
+        withDone((done) => {
           //intentionally not using lambda to avoid typescript's this context capture
           const o = {
             myValue: 'foo',
@@ -452,13 +453,13 @@ describe('Observable', () => {
           };
 
           of(1).subscribe(o);
-        }
+        })
       );
 
       it(
         'should accept an anonymous observer with just an error function and call the error function in the context' +
           ' of the anonymous observer',
-        (done) => {
+        withDone((done) => {
           //intentionally not using lambda to avoid typescript's this context capture
           const o = {
             myValue: 'foo',
@@ -470,13 +471,13 @@ describe('Observable', () => {
           };
 
           throwError(() => 'bad').subscribe(o);
-        }
+        })
       );
 
       it(
         'should accept an anonymous observer with just a complete function and call the complete function in the' +
           ' context of the anonymous observer',
-        (done) => {
+        withDone((done) => {
           //intentionally not using lambda to avoid typescript's this context capture
           const o = {
             myValue: 'foo',
@@ -487,7 +488,7 @@ describe('Observable', () => {
           };
 
           EMPTY.subscribe(o);
-        }
+        })
       );
 
       it('should accept an anonymous observer with no functions at all', () => {
@@ -496,7 +497,7 @@ describe('Observable', () => {
         }).not.to.throw();
       });
 
-      it('should ignore next messages after unsubscription', (done) => {
+      it('should ignore next messages after unsubscription', withDone((done) => {
         let times = 0;
 
         const subscription = new Observable<number>((observer) => {
@@ -519,9 +520,9 @@ describe('Observable', () => {
               }
             },
           });
-      });
+      }));
 
-      it('should ignore error messages after unsubscription', (done) => {
+      it('should ignore error messages after unsubscription', withDone((done) => {
         let times = 0;
         let errorCalled = false;
 
@@ -551,9 +552,9 @@ describe('Observable', () => {
               errorCalled = true;
             },
           });
-      });
+      }));
 
-      it('should ignore complete messages after unsubscription', (done) => {
+      it('should ignore complete messages after unsubscription', withDone((done) => {
         let times = 0;
         let completeCalled = false;
 
@@ -584,7 +585,7 @@ describe('Observable', () => {
               completeCalled = true;
             },
           });
-      });
+      }));
     });
 
     // it('should finalize even with a synchronous thrown error', () => {
@@ -628,7 +629,7 @@ describe('Observable', () => {
       expect(source.pipe).to.be.a('function');
     });
 
-    it('should pipe multiple operations', (done) => {
+    it('should pipe multiple operations', withDone((done) => {
       of('test')
         .pipe(
           map((x) => x + x),
@@ -640,7 +641,7 @@ describe('Observable', () => {
           },
           complete: done,
         });
-    });
+    }));
 
     it('should return the same observable if there are no arguments', () => {
       const source = of('test');

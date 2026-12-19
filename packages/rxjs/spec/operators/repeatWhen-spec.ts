@@ -3,6 +3,7 @@ import { repeatWhen, map, mergeMap, takeUntil, takeWhile, take } from 'rxjs/oper
 import { of, EMPTY, Observable, Subscriber } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {repeatWhen} */
 describe('repeatWhen operator', () => {
@@ -50,66 +51,72 @@ describe('repeatWhen operator', () => {
     });
   });
 
-  it('should repeat when notified via returned notifier on complete', (done) => {
-    let retried = false;
-    const expected = [1, 2, 1, 2];
-    let i = 0;
-    try {
+  it(
+    'should repeat when notified via returned notifier on complete',
+    withDone((done) => {
+      let retried = false;
+      const expected = [1, 2, 1, 2];
+      let i = 0;
+      try {
+        of(1, 2)
+          .pipe(
+            map((n: number) => {
+              return n;
+            }),
+            repeatWhen((notifications: any) =>
+              notifications.pipe(
+                map((x: any) => {
+                  if (retried) {
+                    throw new Error('done');
+                  }
+                  retried = true;
+                  return x;
+                })
+              )
+            )
+          )
+          .subscribe({
+            next: (x: any) => {
+              expect(x).to.equal(expected[i++]);
+            },
+            error: (err: any) => {
+              expect(err).to.be.an('error', 'done');
+              done();
+            },
+          });
+      } catch (err) {
+        done(err);
+      }
+    })
+  );
+
+  it(
+    'should not repeat when applying an empty notifier',
+    withDone((done) => {
+      const expected = [1, 2];
+      const nexted: number[] = [];
       of(1, 2)
         .pipe(
           map((n: number) => {
             return n;
           }),
-          repeatWhen((notifications: any) =>
-            notifications.pipe(
-              map((x: any) => {
-                if (retried) {
-                  throw new Error('done');
-                }
-                retried = true;
-                return x;
-              })
-            )
-          )
+          repeatWhen((notifications: any) => EMPTY)
         )
         .subscribe({
-          next: (x: any) => {
-            expect(x).to.equal(expected[i++]);
+          next: (n: number) => {
+            expect(n).to.equal(expected.shift());
+            nexted.push(n);
           },
           error: (err: any) => {
-            expect(err).to.be.an('error', 'done');
+            done(new Error('should not be called'));
+          },
+          complete: () => {
+            expect(nexted).to.deep.equal([1, 2]);
             done();
           },
         });
-    } catch (err) {
-      done(err);
-    }
-  });
-
-  it('should not repeat when applying an empty notifier', (done) => {
-    const expected = [1, 2];
-    const nexted: number[] = [];
-    of(1, 2)
-      .pipe(
-        map((n: number) => {
-          return n;
-        }),
-        repeatWhen((notifications: any) => EMPTY)
-      )
-      .subscribe({
-        next: (n: number) => {
-          expect(n).to.equal(expected.shift());
-          nexted.push(n);
-        },
-        error: (err: any) => {
-          done(new Error('should not be called'));
-        },
-        complete: () => {
-          expect(nexted).to.deep.equal([1, 2]);
-          done();
-        },
-      });
-  });
+    })
+  );
 
   it('should not error when applying an empty synchronous notifier', () => {
     const errors: any[] = [];

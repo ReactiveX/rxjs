@@ -4,6 +4,7 @@ import { EMPTY, NEVER, of, timer, defer, Observable, throwError } from 'rxjs';
 import { raceWith, mergeMap, map, finalize, startWith, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {raceWith} */
 describe('raceWith operator', () => {
@@ -177,18 +178,21 @@ describe('raceWith operator', () => {
     });
   });
 
-  it('should allow observable emits immediately', (done) => {
-    const e1 = of(true);
-    const e2 = timer(200).pipe(map((_) => false));
+  it(
+    'should allow observable emits immediately',
+    withDone((done) => {
+      const e1 = of(true);
+      const e2 = timer(200).pipe(map((_) => false));
 
-    e1.pipe(raceWith(e2)).subscribe({
-      next: (x) => {
-        expect(x).to.be.true;
-      },
-      error: done,
-      complete: done,
-    });
-  });
+      e1.pipe(raceWith(e2)).subscribe({
+        next: (x) => {
+          expect(x).to.be.true;
+        },
+        error: done,
+        complete: done,
+      });
+    })
+  );
 
   it('should ignore latter observables if a former one emits immediately', () => {
     const onNext = sinon.spy();

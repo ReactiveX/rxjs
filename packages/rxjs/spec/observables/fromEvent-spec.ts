@@ -4,6 +4,7 @@ import { fromEvent, NEVER, timer } from 'rxjs';
 import { mapTo, take, concatWith } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {fromEvent} */
 describe('fromEvent', () => {
@@ -249,254 +250,278 @@ describe('fromEvent', () => {
     expect(offOptions).to.equal(expectedOptions);
   });
 
-  it('should pass through events that occur', (done) => {
-    let send: any;
-    const obj = {
-      on: (name: string, handler: (...args: unknown[]) => any) => {
-        send = handler;
-      },
-      off: () => {
-        //noop
-      },
-    };
-
-    fromEvent(obj, 'click')
-      .pipe(take(1))
-      .subscribe({
-        next: (e: any) => {
-          expect(e).to.equal('test');
+  it(
+    'should pass through events that occur',
+    withDone((done) => {
+      let send: any;
+      const obj = {
+        on: (name: string, handler: (...args: unknown[]) => any) => {
+          send = handler;
         },
-        error: (err: any) => {
-          done(new Error('should not be called'));
+        off: () => {
+          //noop
         },
-        complete: () => {
-          done();
+      };
+
+      fromEvent(obj, 'click')
+        .pipe(take(1))
+        .subscribe({
+          next: (e: any) => {
+            expect(e).to.equal('test');
+          },
+          error: (err: any) => {
+            done(new Error('should not be called'));
+          },
+          complete: () => {
+            done();
+          },
+        });
+
+      send('test');
+    })
+  );
+
+  it(
+    'should pass through events that occur and use the selector if provided',
+    withDone((done) => {
+      let send: any;
+      const obj = {
+        on: (name: string, handler: (t: string, ...args: unknown[]) => any) => {
+          send = handler;
         },
-      });
-
-    send('test');
-  });
-
-  it('should pass through events that occur and use the selector if provided', (done) => {
-    let send: any;
-    const obj = {
-      on: (name: string, handler: (t: string, ...args: unknown[]) => any) => {
-        send = handler;
-      },
-      off: () => {
-        //noop
-      },
-    };
-
-    function selector(x: string) {
-      return x + '!';
-    }
-
-    fromEvent(obj, 'click', selector)
-      .pipe(take(1))
-      .subscribe({
-        next: (e: any) => {
-          expect(e).to.equal('test!');
+        off: () => {
+          //noop
         },
-        error: (err: any) => {
-          done(new Error('should not be called'));
-        },
-        complete: () => {
-          done();
-        },
-      });
+      };
 
-    send('test');
-  });
-
-  it('should not fail if no event arguments are passed and the selector does not return', (done) => {
-    let send: any;
-    const obj = {
-      on: (name: string, handler: (...args: unknown[]) => any) => {
-        send = handler;
-      },
-      off: () => {
-        //noop
-      },
-    };
-
-    function selector() {
-      //noop
-    }
-
-    fromEvent(obj, 'click', selector)
-      .pipe(take(1))
-      .subscribe({
-        next: (e: any) => {
-          expect(e).not.exist;
-        },
-        error: (err: any) => {
-          done(new Error('should not be called'));
-        },
-        complete: () => {
-          done();
-        },
-      });
-
-    send();
-  });
-
-  it('should return a value from the selector if no event arguments are passed', (done) => {
-    let send: any;
-    const obj = {
-      on: (name: string, handler: (...args: unknown[]) => any) => {
-        send = handler;
-      },
-      off: () => {
-        //noop
-      },
-    };
-
-    function selector() {
-      return 'no arguments';
-    }
-
-    fromEvent(obj, 'click', selector)
-      .pipe(take(1))
-      .subscribe({
-        next: (e: any) => {
-          expect(e).to.equal('no arguments');
-        },
-        error: (err: any) => {
-          done(new Error('should not be called'));
-        },
-        complete: () => {
-          done();
-        },
-      });
-
-    send();
-  });
-
-  it('should pass multiple arguments to selector from event emitter', (done) => {
-    let send: any;
-    const obj = {
-      on: (name: string, handler: (t: number, ...args: unknown[]) => any) => {
-        send = handler;
-      },
-      off: () => {
-        //noop
-      },
-    };
-
-    function selector(x: number, y: number, z: number) {
-      // eslint-disable-next-line prefer-rest-params
-      return [].slice.call(arguments);
-    }
-
-    fromEvent(obj, 'click', selector)
-      .pipe(take(1))
-      .subscribe({
-        next: (e: any) => {
-          expect(e).to.deep.equal([1, 2, 3]);
-        },
-        error: (err: any) => {
-          done(new Error('should not be called'));
-        },
-        complete: () => {
-          done();
-        },
-      });
-
-    send(1, 2, 3);
-  });
-
-  it('should emit multiple arguments from event as an array', (done) => {
-    let send: any;
-    const obj = {
-      on: (name: string, handler: (...args: unknown[]) => any) => {
-        send = handler;
-      },
-      off: () => {
-        //noop
-      },
-    };
-
-    fromEvent(obj, 'click')
-      .pipe(take(1))
-      .subscribe({
-        next: (e: any) => {
-          expect(e).to.deep.equal([1, 2, 3]);
-        },
-        error: (err: any) => {
-          done(new Error('should not be called'));
-        },
-        complete: () => {
-          done();
-        },
-      });
-
-    send(1, 2, 3);
-  });
-
-  it('should not throw an exception calling toString on obj with a null prototype', (done) => {
-    // NOTE: Can not test with Object.create(null) or `class Foo extends null`
-    // due to TypeScript bug. https://github.com/Microsoft/TypeScript/issues/1108
-    class NullProtoEventTarget {
-      on() {
-        /*noop*/
+      function selector(x: string) {
+        return x + '!';
       }
-      off() {
-        /*noop*/
+
+      fromEvent(obj, 'click', selector)
+        .pipe(take(1))
+        .subscribe({
+          next: (e: any) => {
+            expect(e).to.equal('test!');
+          },
+          error: (err: any) => {
+            done(new Error('should not be called'));
+          },
+          complete: () => {
+            done();
+          },
+        });
+
+      send('test');
+    })
+  );
+
+  it(
+    'should not fail if no event arguments are passed and the selector does not return',
+    withDone((done) => {
+      let send: any;
+      const obj = {
+        on: (name: string, handler: (...args: unknown[]) => any) => {
+          send = handler;
+        },
+        off: () => {
+          //noop
+        },
+      };
+
+      function selector() {
+        //noop
       }
-    }
-    NullProtoEventTarget.prototype.toString = null!;
-    const obj: NullProtoEventTarget = new NullProtoEventTarget();
 
-    expect(() => {
-      fromEvent(obj, 'foo').subscribe();
-      done();
-    }).to.not.throw(TypeError);
-  });
+      fromEvent(obj, 'click', selector)
+        .pipe(take(1))
+        .subscribe({
+          next: (e: any) => {
+            expect(e).not.exist;
+          },
+          error: (err: any) => {
+            done(new Error('should not be called'));
+          },
+          complete: () => {
+            done();
+          },
+        });
 
-  it('should throw on subscription if one of the items in an ArrayLike is not a valid event target', (done) => {
-    const nodeList = {
-      [0]: {
-        addEventListener() {
-          /* noop */
-        },
-        removeEventListener() {
-          /* noop */
-        },
-      },
-      [1]: {
-        addEventListener() {
-          /* noop */
-        },
-        removeEventListener() {
-          /* noop */
-        },
-      },
-      [2]: {
-        notAnEventTargetLOL: true,
-      },
-      [3]: {
-        addEventListener() {
-          /* noop */
-        },
-        removeEventListener() {
-          /* noop */
-        },
-      },
-      length: 4,
-    };
+      send();
+    })
+  );
 
-    // @ts-expect-error We're testing this for the rebels that don't type check properly.
-    const source = fromEvent(nodeList, 'cool-event-name-bro');
+  it(
+    'should return a value from the selector if no event arguments are passed',
+    withDone((done) => {
+      let send: any;
+      const obj = {
+        on: (name: string, handler: (...args: unknown[]) => any) => {
+          send = handler;
+        },
+        off: () => {
+          //noop
+        },
+      };
 
-    source.subscribe({
-      error: (err) => {
-        expect(err).to.be.an.instanceOf(TypeError);
-        expect(err.message).to.equal('Invalid event target');
+      function selector() {
+        return 'no arguments';
+      }
+
+      fromEvent(obj, 'click', selector)
+        .pipe(take(1))
+        .subscribe({
+          next: (e: any) => {
+            expect(e).to.equal('no arguments');
+          },
+          error: (err: any) => {
+            done(new Error('should not be called'));
+          },
+          complete: () => {
+            done();
+          },
+        });
+
+      send();
+    })
+  );
+
+  it(
+    'should pass multiple arguments to selector from event emitter',
+    withDone((done) => {
+      let send: any;
+      const obj = {
+        on: (name: string, handler: (t: number, ...args: unknown[]) => any) => {
+          send = handler;
+        },
+        off: () => {
+          //noop
+        },
+      };
+
+      function selector(x: number, y: number, z: number) {
+        // eslint-disable-next-line prefer-rest-params
+        return [].slice.call(arguments);
+      }
+
+      fromEvent(obj, 'click', selector)
+        .pipe(take(1))
+        .subscribe({
+          next: (e: any) => {
+            expect(e).to.deep.equal([1, 2, 3]);
+          },
+          error: (err: any) => {
+            done(new Error('should not be called'));
+          },
+          complete: () => {
+            done();
+          },
+        });
+
+      send(1, 2, 3);
+    })
+  );
+
+  it(
+    'should emit multiple arguments from event as an array',
+    withDone((done) => {
+      let send: any;
+      const obj = {
+        on: (name: string, handler: (...args: unknown[]) => any) => {
+          send = handler;
+        },
+        off: () => {
+          //noop
+        },
+      };
+
+      fromEvent(obj, 'click')
+        .pipe(take(1))
+        .subscribe({
+          next: (e: any) => {
+            expect(e).to.deep.equal([1, 2, 3]);
+          },
+          error: (err: any) => {
+            done(new Error('should not be called'));
+          },
+          complete: () => {
+            done();
+          },
+        });
+
+      send(1, 2, 3);
+    })
+  );
+
+  it(
+    'should not throw an exception calling toString on obj with a null prototype',
+    withDone((done) => {
+      // NOTE: Can not test with Object.create(null) or `class Foo extends null`
+      // due to TypeScript bug. https://github.com/Microsoft/TypeScript/issues/1108
+      class NullProtoEventTarget {
+        on() {
+          /*noop*/
+        }
+        off() {
+          /*noop*/
+        }
+      }
+      NullProtoEventTarget.prototype.toString = null!;
+      const obj: NullProtoEventTarget = new NullProtoEventTarget();
+
+      expect(() => {
+        fromEvent(obj, 'foo').subscribe();
         done();
-      },
-    });
-  });
+      }).to.not.throw(TypeError);
+    })
+  );
+
+  it(
+    'should throw on subscription if one of the items in an ArrayLike is not a valid event target',
+    withDone((done) => {
+      const nodeList = {
+        [0]: {
+          addEventListener() {
+            /* noop */
+          },
+          removeEventListener() {
+            /* noop */
+          },
+        },
+        [1]: {
+          addEventListener() {
+            /* noop */
+          },
+          removeEventListener() {
+            /* noop */
+          },
+        },
+        [2]: {
+          notAnEventTargetLOL: true,
+        },
+        [3]: {
+          addEventListener() {
+            /* noop */
+          },
+          removeEventListener() {
+            /* noop */
+          },
+        },
+        length: 4,
+      };
+
+      // @ts-expect-error We're testing this for the rebels that don't type check properly.
+      const source = fromEvent(nodeList, 'cool-event-name-bro');
+
+      source.subscribe({
+        error: (err) => {
+          expect(err).to.be.an.instanceOf(TypeError);
+          expect(err.message).to.equal('Invalid event target');
+          done();
+        },
+      });
+    })
+  );
 
   it('should handle adding events to an arraylike of targets', () => {
     const nodeList = {

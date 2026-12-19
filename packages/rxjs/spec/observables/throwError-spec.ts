@@ -3,6 +3,7 @@ import { expect } from 'chai';
 import { TestScheduler } from 'rxjs/testing';
 import { throwError } from 'rxjs';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {throwError} */
 describe('throwError', () => {
@@ -20,19 +21,22 @@ describe('throwError', () => {
     });
   });
 
-  it('should emit one value', (done) => {
-    let calls = 0;
-    throwError(() => 'bad').subscribe({
-      next: () => {
-        done(new Error('should not be called'));
-      },
-      error: (err) => {
-        expect(++calls).to.equal(1);
-        expect(err).to.equal('bad');
-        done();
-      },
-    });
-  });
+  it(
+    'should emit one value',
+    withDone((done) => {
+      let calls = 0;
+      throwError(() => 'bad').subscribe({
+        next: () => {
+          done(new Error('should not be called'));
+        },
+        error: (err) => {
+          expect(++calls).to.equal(1);
+          expect(err).to.equal('bad');
+          done();
+        },
+      });
+    })
+  );
 
   it('should accept a factory function', () => {
     let calls = 0;

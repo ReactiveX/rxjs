@@ -3,6 +3,7 @@ import { zipAll, mergeMap } from 'rxjs/operators';
 import { queueScheduler, of, zip, scheduled } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {zipAll} */
 describe('zipAll operator', () => {
@@ -40,18 +41,21 @@ describe('zipAll operator', () => {
     });
   });
 
-  it('should take all observables from the source and zip them', (done) => {
-    const expected = ['a1', 'b2', 'c3'];
-    let i = 0;
-    of(of('a', 'b', 'c'), of(1, 2, 3))
-      .pipe(zipAll((a: string, b: number) => a + b))
-      .subscribe({
-        next(x) {
-          expect(x).to.equal(expected[i++]);
-        },
-        complete: done,
-      });
-  });
+  it(
+    'should take all observables from the source and zip them',
+    withDone((done) => {
+      const expected = ['a1', 'b2', 'c3'];
+      let i = 0;
+      of(of('a', 'b', 'c'), of(1, 2, 3))
+        .pipe(zipAll((a: string, b: number) => a + b))
+        .subscribe({
+          next(x) {
+            expect(x).to.equal(expected[i++]);
+          },
+          complete: done,
+        });
+    })
+  );
 
   it('should end once one observable completes and its buffer is empty', () => {
     rxTestScheduler.run(({ hot, expectObservable, expectSubscriptions }) => {
@@ -378,18 +382,21 @@ describe('zipAll operator', () => {
     });
   });
 
-  it('should zip until one child terminates', (done) => {
-    const expected = ['a1', 'b2'];
-    let i = 0;
-    of(of('a', 'b', 'c'), of(1, 2))
-      .pipe(zipAll((a: string, b: number) => a + b))
-      .subscribe({
-        next: (x) => {
-          expect(x).to.equal(expected[i++]);
-        },
-        complete: done,
-      });
-  });
+  it(
+    'should zip until one child terminates',
+    withDone((done) => {
+      const expected = ['a1', 'b2'];
+      let i = 0;
+      of(of('a', 'b', 'c'), of(1, 2))
+        .pipe(zipAll((a: string, b: number) => a + b))
+        .subscribe({
+          next: (x) => {
+            expect(x).to.equal(expected[i++]);
+          },
+          complete: done,
+        });
+    })
+  );
 
   it('should handle a hot observable of observables', () => {
     rxTestScheduler.run(({ hot, cold, expectObservable, expectSubscriptions }) => {
@@ -727,10 +734,36 @@ describe('zipAll operator', () => {
     });
   });
 
-  it('should combine two immediately-scheduled observables', (done) => {
-    rxTestScheduler.run(() => {
+  it(
+    'should combine two immediately-scheduled observables',
+    withDone((done) => {
+      rxTestScheduler.run(() => {
+        const a = scheduled([1, 2, 3], queueScheduler);
+        const b = scheduled([4, 5, 6, 7, 8], queueScheduler);
+        const r = [
+          [1, 4],
+          [2, 5],
+          [3, 6],
+        ];
+        let i = 0;
+
+        const result = scheduled([a, b], queueScheduler).pipe(zipAll());
+
+        result.subscribe({
+          next(vals) {
+            expect(vals).to.deep.equal(r[i++]);
+          },
+          complete: done,
+        });
+      });
+    })
+  );
+
+  it(
+    'should combine a source with an immediately-scheduled source',
+    withDone((done) => {
       const a = scheduled([1, 2, 3], queueScheduler);
-      const b = scheduled([4, 5, 6, 7, 8], queueScheduler);
+      const b = of(4, 5, 6, 7, 8);
       const r = [
         [1, 4],
         [2, 5],
@@ -746,28 +779,8 @@ describe('zipAll operator', () => {
         },
         complete: done,
       });
-    });
-  });
-
-  it('should combine a source with an immediately-scheduled source', (done) => {
-    const a = scheduled([1, 2, 3], queueScheduler);
-    const b = of(4, 5, 6, 7, 8);
-    const r = [
-      [1, 4],
-      [2, 5],
-      [3, 6],
-    ];
-    let i = 0;
-
-    const result = scheduled([a, b], queueScheduler).pipe(zipAll());
-
-    result.subscribe({
-      next(vals) {
-        expect(vals).to.deep.equal(r[i++]);
-      },
-      complete: done,
-    });
-  });
+    })
+  );
 
   it('should not break unsubscription chain when unsubscribed explicitly', () => {
     rxTestScheduler.run(({ hot, expectObservable, expectSubscriptions }) => {

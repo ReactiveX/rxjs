@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { concatMap, delay, concatAll } from 'rxjs/operators';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {of} */
 describe('of', () => {
@@ -26,40 +27,46 @@ describe('of', () => {
     });
   });
 
-  it('should create an observable from the provided values', (done) => {
-    const x = { foo: 'bar' };
-    const expected = [1, 'a', x];
-    let i = 0;
+  it(
+    'should create an observable from the provided values',
+    withDone((done) => {
+      const x = { foo: 'bar' };
+      const expected = [1, 'a', x];
+      let i = 0;
 
-    of(1, 'a', x).subscribe({
-      next: (y: any) => {
-        expect(y).to.equal(expected[i++]);
-      },
-      error: (x) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        done();
-      },
-    });
-  });
+      of(1, 'a', x).subscribe({
+        next: (y: any) => {
+          expect(y).to.equal(expected[i++]);
+        },
+        error: (x) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          done();
+        },
+      });
+    })
+  );
 
-  it('should emit one value', (done) => {
-    let calls = 0;
+  it(
+    'should emit one value',
+    withDone((done) => {
+      let calls = 0;
 
-    of(42).subscribe({
-      next: (x: number) => {
-        expect(++calls).to.equal(1);
-        expect(x).to.equal(42);
-      },
-      error: (err: any) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        done();
-      },
-    });
-  });
+      of(42).subscribe({
+        next: (x: number) => {
+          expect(++calls).to.equal(1);
+          expect(x).to.equal(42);
+        },
+        error: (err: any) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          done();
+        },
+      });
+    })
+  );
 
   it('should handle an Observable as the only value', () => {
     rxTestScheduler.run(({ expectObservable }) => {

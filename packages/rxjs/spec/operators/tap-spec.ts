@@ -1,9 +1,10 @@
 import { expect } from 'chai';
 import { tap, mergeMap, take } from 'rxjs/operators';
-import type { Observer} from 'rxjs';
+import type { Observer } from 'rxjs';
 import { Subject, of, throwError, EMPTY, Observable, noop } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {tap} */
 describe('tap', () => {
@@ -62,48 +63,54 @@ describe('tap', () => {
     expect(err).to.equal('bad');
   });
 
-  it('should handle everything with an observer', (done) => {
-    const expected = [1, 2, 3];
-    const results: number[] = [];
+  it(
+    'should handle everything with an observer',
+    withDone((done) => {
+      const expected = [1, 2, 3];
+      const results: number[] = [];
 
-    of(1, 2, 3)
-      .pipe(
-        tap(<Observer<number>>{
-          next: (x: number) => {
-            results.push(x);
-          },
-          error: () => {
-            done(new Error('should not be called'));
-          },
-          complete: () => {
-            expect(results).to.deep.equal(expected);
-            done();
-          },
-        })
-      )
-      .subscribe();
-  });
+      of(1, 2, 3)
+        .pipe(
+          tap(<Observer<number>>{
+            next: (x: number) => {
+              results.push(x);
+            },
+            error: () => {
+              done(new Error('should not be called'));
+            },
+            complete: () => {
+              expect(results).to.deep.equal(expected);
+              done();
+            },
+          })
+        )
+        .subscribe();
+    })
+  );
 
-  it('should handle everything with a Subject', (done) => {
-    const expected = [1, 2, 3];
-    const results: number[] = [];
-    const subject = new Subject<number>();
+  it(
+    'should handle everything with a Subject',
+    withDone((done) => {
+      const expected = [1, 2, 3];
+      const results: number[] = [];
+      const subject = new Subject<number>();
 
-    subject.subscribe({
-      next: (x: any) => {
-        results.push(x);
-      },
-      error: () => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        expect(results).to.deep.equal(expected);
-        done();
-      },
-    });
+      subject.subscribe({
+        next: (x: any) => {
+          results.push(x);
+        },
+        error: () => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          expect(results).to.deep.equal(expected);
+          done();
+        },
+      });
 
-    of(1, 2, 3).pipe(tap(subject)).subscribe();
-  });
+      of(1, 2, 3).pipe(tap(subject)).subscribe();
+    })
+  );
 
   it('should handle an error with a callback', () => {
     let errored = false;

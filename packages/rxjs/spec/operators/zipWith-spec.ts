@@ -3,6 +3,7 @@ import { zipWith, mergeMap } from 'rxjs/operators';
 import { queueScheduler, of, scheduled } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {zipWith} */
 describe('zipWith', () => {
@@ -458,23 +459,26 @@ describe('zipWith', () => {
     });
   });
 
-  it('should combine an immediately-scheduled source with an immediately-scheduled second', (done) => {
-    const a = scheduled([1, 2, 3], queueScheduler);
-    const b = scheduled([4, 5, 6, 7, 8], queueScheduler);
-    const r = [
-      [1, 4],
-      [2, 5],
-      [3, 6],
-    ];
-    let i = 0;
+  it(
+    'should combine an immediately-scheduled source with an immediately-scheduled second',
+    withDone((done) => {
+      const a = scheduled([1, 2, 3], queueScheduler);
+      const b = scheduled([4, 5, 6, 7, 8], queueScheduler);
+      const r = [
+        [1, 4],
+        [2, 5],
+        [3, 6],
+      ];
+      let i = 0;
 
-    a.pipe(zipWith(b)).subscribe({
-      next(vals) {
-        expect(vals).to.deep.equal(r[i++]);
-      },
-      complete: done,
-    });
-  });
+      a.pipe(zipWith(b)).subscribe({
+        next(vals) {
+          expect(vals).to.deep.equal(r[i++]);
+        },
+        complete: done,
+      });
+    })
+  );
 
   it('should not break unsubscription chain when unsubscribed explicitly', () => {
     rxTestScheduler.run(({ hot, expectObservable, expectSubscriptions }) => {

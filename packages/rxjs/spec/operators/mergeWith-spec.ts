@@ -3,6 +3,7 @@ import { mergeWith, map, mergeAll, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { queueScheduler, of, scheduled, Observable } from 'rxjs';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {merge} */
 describe('merge operator', () => {
@@ -28,23 +29,26 @@ describe('merge operator', () => {
     });
   });
 
-  it('should merge a source with a second', (done) => {
-    const a = of(1, 2, 3);
-    const b = of(4, 5, 6, 7, 8);
-    const r = [1, 2, 3, 4, 5, 6, 7, 8];
+  it(
+    'should merge a source with a second',
+    withDone((done) => {
+      const a = of(1, 2, 3);
+      const b = of(4, 5, 6, 7, 8);
+      const r = [1, 2, 3, 4, 5, 6, 7, 8];
 
-    a.pipe(mergeWith(b)).subscribe({
-      next: (val) => {
-        expect(val).to.equal(r.shift());
-      },
-      error: () => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        done();
-      },
-    });
-  });
+      a.pipe(mergeWith(b)).subscribe({
+        next: (val) => {
+          expect(val).to.equal(r.shift());
+        },
+        error: () => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          done();
+        },
+      });
+    })
+  );
 
   it('should merge cold and cold', () => {
     rxTestScheduler.run(({ cold, expectObservable, expectSubscriptions }) => {
@@ -306,35 +310,41 @@ describe('merge operator', () => {
 });
 
 describe('mergeAll operator', () => {
-  it('should merge two observables', (done) => {
-    const a = of(1, 2, 3);
-    const b = of(4, 5, 6, 7, 8);
-    const r = [1, 2, 3, 4, 5, 6, 7, 8];
+  it(
+    'should merge two observables',
+    withDone((done) => {
+      const a = of(1, 2, 3);
+      const b = of(4, 5, 6, 7, 8);
+      const r = [1, 2, 3, 4, 5, 6, 7, 8];
 
-    of(a, b)
-      .pipe(mergeAll())
-      .subscribe({
-        next: (val) => {
-          expect(val).to.equal(r.shift());
-        },
-        complete: done,
-      });
-  });
+      of(a, b)
+        .pipe(mergeAll())
+        .subscribe({
+          next: (val) => {
+            expect(val).to.equal(r.shift());
+          },
+          complete: done,
+        });
+    })
+  );
 
-  it('should merge two immediately-scheduled observables', (done) => {
-    const a = scheduled([1, 2, 3], queueScheduler);
-    const b = scheduled([4, 5, 6, 7, 8], queueScheduler);
-    const r = [1, 2, 4, 3, 5, 6, 7, 8];
+  it(
+    'should merge two immediately-scheduled observables',
+    withDone((done) => {
+      const a = scheduled([1, 2, 3], queueScheduler);
+      const b = scheduled([4, 5, 6, 7, 8], queueScheduler);
+      const r = [1, 2, 4, 3, 5, 6, 7, 8];
 
-    scheduled([a, b], queueScheduler)
-      .pipe(mergeAll())
-      .subscribe({
-        next: (val) => {
-          expect(val).to.equal(r.shift());
-        },
-        complete: done,
-      });
-  });
+      scheduled([a, b], queueScheduler)
+        .pipe(mergeAll())
+        .subscribe({
+          next: (val) => {
+            expect(val).to.equal(r.shift());
+          },
+          complete: done,
+        });
+    })
+  );
 
   it('should stop listening to a synchronous observable when unsubscribed', () => {
     const sideEffects: number[] = [];

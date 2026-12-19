@@ -3,6 +3,7 @@ import { expect } from 'chai';
 import { iif, of } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 describe('iif', () => {
   let rxTestScheduler: TestScheduler;
@@ -54,97 +55,109 @@ describe('iif', () => {
     });
   });
 
-  it('should accept resolved promise as thenSource', (done) => {
-    const expected = 42;
-    const e1 = iif(
-      () => true,
-      new Promise((resolve: any) => {
-        resolve(expected);
-      }),
-      of()
-    );
+  it(
+    'should accept resolved promise as thenSource',
+    withDone((done) => {
+      const expected = 42;
+      const e1 = iif(
+        () => true,
+        new Promise((resolve: any) => {
+          resolve(expected);
+        }),
+        of()
+      );
 
-    e1.subscribe({
-      next: (x) => {
-        expect(x).to.equal(expected);
-      },
-      error: (x) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        done();
-      },
-    });
-  });
+      e1.subscribe({
+        next: (x) => {
+          expect(x).to.equal(expected);
+        },
+        error: (x) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          done();
+        },
+      });
+    })
+  );
 
-  it('should accept resolved promise as elseSource', (done) => {
-    const expected = 42;
-    const e1 = iif(
-      () => false,
-      of('a'),
-      new Promise((resolve: any) => {
-        resolve(expected);
-      })
-    );
+  it(
+    'should accept resolved promise as elseSource',
+    withDone((done) => {
+      const expected = 42;
+      const e1 = iif(
+        () => false,
+        of('a'),
+        new Promise((resolve: any) => {
+          resolve(expected);
+        })
+      );
 
-    e1.subscribe({
-      next: (x) => {
-        expect(x).to.equal(expected);
-      },
-      error: (x) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        done();
-      },
-    });
-  });
+      e1.subscribe({
+        next: (x) => {
+          expect(x).to.equal(expected);
+        },
+        error: (x) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          done();
+        },
+      });
+    })
+  );
 
-  it('should accept rejected promise as elseSource', (done) => {
-    const expected = 42;
-    const e1 = iif(
-      () => false,
-      of('a'),
-      new Promise((resolve: any, reject: any) => {
-        reject(expected);
-      })
-    );
+  it(
+    'should accept rejected promise as elseSource',
+    withDone((done) => {
+      const expected = 42;
+      const e1 = iif(
+        () => false,
+        of('a'),
+        new Promise((resolve: any, reject: any) => {
+          reject(expected);
+        })
+      );
 
-    e1.subscribe({
-      next: (x) => {
-        done(new Error('should not be called'));
-      },
-      error: (x) => {
-        expect(x).to.equal(expected);
-        done();
-      },
-      complete: () => {
-        done(new Error('should not be called'));
-      },
-    });
-  });
+      e1.subscribe({
+        next: (x) => {
+          done(new Error('should not be called'));
+        },
+        error: (x) => {
+          expect(x).to.equal(expected);
+          done();
+        },
+        complete: () => {
+          done(new Error('should not be called'));
+        },
+      });
+    })
+  );
 
-  it('should accept rejected promise as thenSource', (done) => {
-    const expected = 42;
-    const e1 = iif(
-      () => true,
-      new Promise((resolve: any, reject: any) => {
-        reject(expected);
-      }),
-      of()
-    );
+  it(
+    'should accept rejected promise as thenSource',
+    withDone((done) => {
+      const expected = 42;
+      const e1 = iif(
+        () => true,
+        new Promise((resolve: any, reject: any) => {
+          reject(expected);
+        }),
+        of()
+      );
 
-    e1.subscribe({
-      next: (x) => {
-        done(new Error('should not be called'));
-      },
-      error: (x) => {
-        expect(x).to.equal(expected);
-        done();
-      },
-      complete: () => {
-        done(new Error('should not be called'));
-      },
-    });
-  });
+      e1.subscribe({
+        next: (x) => {
+          done(new Error('should not be called'));
+        },
+        error: (x) => {
+          expect(x).to.equal(expected);
+          done();
+        },
+        complete: () => {
+          done(new Error('should not be called'));
+        },
+      });
+    })
+  );
 });

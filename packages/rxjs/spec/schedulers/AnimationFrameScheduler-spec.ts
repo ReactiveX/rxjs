@@ -1,13 +1,14 @@
 /** @prettier */
 import { expect } from 'chai';
 import * as sinon from 'sinon';
-import type { Subscription} from 'rxjs';
+import type { Subscription } from 'rxjs';
 import { animationFrameScheduler, merge } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
 import { animationFrameProvider } from 'rxjs/internal/scheduler/animationFrameProvider';
 import { intervalProvider } from 'rxjs/internal/scheduler/intervalProvider';
+import { withDone } from '../helpers/withDone';
 
 const animationFrame = animationFrameScheduler;
 
@@ -62,184 +63,208 @@ describe('Scheduler.animationFrame', () => {
     });
   });
 
-  it('should schedule an action to happen later', (done) => {
-    let actionHappened = false;
-    animationFrame.schedule(() => {
-      actionHappened = true;
-      done();
-    });
-    if (actionHappened) {
-      done(new Error('Scheduled action happened synchronously'));
-    }
-  });
+  it(
+    'should schedule an action to happen later',
+    withDone((done) => {
+      let actionHappened = false;
+      animationFrame.schedule(() => {
+        actionHappened = true;
+        done();
+      });
+      if (actionHappened) {
+        done(new Error('Scheduled action happened synchronously'));
+      }
+    })
+  );
 
-  it('should execute recursively scheduled actions in separate asynchronous contexts', (done) => {
-    let syncExec1 = true;
-    let syncExec2 = true;
-    animationFrame.schedule(
-      function (index) {
-        if (index === 0) {
-          this.schedule(1);
-          animationFrame.schedule(() => {
-            syncExec1 = false;
-          });
-        } else if (index === 1) {
-          this.schedule(2);
-          animationFrame.schedule(() => {
-            syncExec2 = false;
-          });
-        } else if (index === 2) {
-          this.schedule(3);
-        } else if (index === 3) {
-          if (!syncExec1 && !syncExec2) {
+  it(
+    'should execute recursively scheduled actions in separate asynchronous contexts',
+    withDone((done) => {
+      let syncExec1 = true;
+      let syncExec2 = true;
+      animationFrame.schedule(
+        function (index) {
+          if (index === 0) {
+            this.schedule(1);
+            animationFrame.schedule(() => {
+              syncExec1 = false;
+            });
+          } else if (index === 1) {
+            this.schedule(2);
+            animationFrame.schedule(() => {
+              syncExec2 = false;
+            });
+          } else if (index === 2) {
+            this.schedule(3);
+          } else if (index === 3) {
+            if (!syncExec1 && !syncExec2) {
+              done();
+            } else {
+              done(new Error('Execution happened synchronously.'));
+            }
+          }
+        },
+        0,
+        0
+      );
+    })
+  );
+
+  it(
+    'should cancel the animation frame if all scheduled actions unsubscribe before it executes',
+    withDone((done) => {
+      let animationFrameExec1 = false;
+      let animationFrameExec2 = false;
+      const action1 = animationFrame.schedule(() => {
+        animationFrameExec1 = true;
+      });
+      const action2 = animationFrame.schedule(() => {
+        animationFrameExec2 = true;
+      });
+      expect(animationFrame._scheduled).to.exist;
+      expect(animationFrame.actions.length).to.equal(2);
+      action1.unsubscribe();
+      action2.unsubscribe();
+      expect(animationFrame.actions.length).to.equal(0);
+      expect(animationFrame._scheduled).to.equal(undefined);
+      animationFrame.schedule(() => {
+        expect(animationFrameExec1).to.equal(false);
+        expect(animationFrameExec2).to.equal(false);
+        done();
+      });
+    })
+  );
+
+  it(
+    'should execute the rest of the scheduled actions if the first action is canceled',
+    withDone((done) => {
+      let actionHappened = false;
+      let secondSubscription: Subscription | null = null;
+
+      const firstSubscription = animationFrame.schedule(() => {
+        actionHappened = true;
+        if (secondSubscription) {
+          secondSubscription.unsubscribe();
+        }
+        done(new Error('The first action should not have executed.'));
+      });
+
+      secondSubscription = animationFrame.schedule(() => {
+        if (!actionHappened) {
+          done();
+        }
+      });
+
+      if (actionHappened) {
+        done(new Error('Scheduled action happened synchronously'));
+      } else {
+        firstSubscription.unsubscribe();
+      }
+    })
+  );
+
+  it(
+    'should not execute rescheduled actions when flushing',
+    withDone((done) => {
+      let flushCount = 0;
+      const scheduledIndices: number[] = [];
+
+      const originalFlush = animationFrame.flush;
+      animationFrame.flush = (...args) => {
+        ++flushCount;
+        originalFlush.apply(animationFrame, args);
+        if (flushCount === 2) {
+          animationFrame.flush = originalFlush;
+          try {
+            expect(scheduledIndices).to.deep.equal([0, 1]);
             done();
-          } else {
-            done(new Error('Execution happened synchronously.'));
+          } catch (error) {
+            done(error);
           }
         }
-      },
-      0,
-      0
-    );
-  });
+      };
 
-  it('should cancel the animation frame if all scheduled actions unsubscribe before it executes', (done) => {
-    let animationFrameExec1 = false;
-    let animationFrameExec2 = false;
-    const action1 = animationFrame.schedule(() => {
-      animationFrameExec1 = true;
-    });
-    const action2 = animationFrame.schedule(() => {
-      animationFrameExec2 = true;
-    });
-    expect(animationFrame._scheduled).to.exist;
-    expect(animationFrame.actions.length).to.equal(2);
-    action1.unsubscribe();
-    action2.unsubscribe();
-    expect(animationFrame.actions.length).to.equal(0);
-    expect(animationFrame._scheduled).to.equal(undefined);
-    animationFrame.schedule(() => {
-      expect(animationFrameExec1).to.equal(false);
-      expect(animationFrameExec2).to.equal(false);
-      done();
-    });
-  });
+      animationFrame.schedule(
+        function (index) {
+          if (flushCount < 2) {
+            this.schedule(index! + 1);
+            scheduledIndices.push(index! + 1);
+          }
+        },
+        0,
+        0
+      );
+      scheduledIndices.push(0);
+    })
+  );
 
-  it('should execute the rest of the scheduled actions if the first action is canceled', (done) => {
-    let actionHappened = false;
-    let secondSubscription: Subscription | null = null;
+  it(
+    'should execute actions scheduled when flushing in a subsequent flush',
+    withDone((done) => {
+      const sandbox = sinon.createSandbox();
+      const stubFlush = sandbox.stub(animationFrameScheduler, 'flush').callThrough();
 
-    const firstSubscription = animationFrame.schedule(() => {
-      actionHappened = true;
-      if (secondSubscription) {
-        secondSubscription.unsubscribe();
-      }
-      done(new Error('The first action should not have executed.'));
-    });
-
-    secondSubscription = animationFrame.schedule(() => {
-      if (!actionHappened) {
-        done();
-      }
-    });
-
-    if (actionHappened) {
-      done(new Error('Scheduled action happened synchronously'));
-    } else {
-      firstSubscription.unsubscribe();
-    }
-  });
-
-  it('should not execute rescheduled actions when flushing', (done) => {
-    let flushCount = 0;
-    const scheduledIndices: number[] = [];
-
-    const originalFlush = animationFrame.flush;
-    animationFrame.flush = (...args) => {
-      ++flushCount;
-      originalFlush.apply(animationFrame, args);
-      if (flushCount === 2) {
-        animationFrame.flush = originalFlush;
-        try {
-          expect(scheduledIndices).to.deep.equal([0, 1]);
+      animationFrameScheduler.schedule(() => {
+        expect(stubFlush).to.have.callCount(1);
+        animationFrameScheduler.schedule(() => {
+          expect(stubFlush).to.have.callCount(2);
+          sandbox.restore();
           done();
-        } catch (error) {
-          done(error);
-        }
-      }
-    };
-
-    animationFrame.schedule(
-      function (index) {
-        if (flushCount < 2) {
-          this.schedule(index! + 1);
-          scheduledIndices.push(index! + 1);
-        }
-      },
-      0,
-      0
-    );
-    scheduledIndices.push(0);
-  });
-
-  it('should execute actions scheduled when flushing in a subsequent flush', (done) => {
-    const sandbox = sinon.createSandbox();
-    const stubFlush = sandbox.stub(animationFrameScheduler, 'flush').callThrough();
-
-    animationFrameScheduler.schedule(() => {
-      expect(stubFlush).to.have.callCount(1);
+        });
+      });
       animationFrameScheduler.schedule(() => {
-        expect(stubFlush).to.have.callCount(2);
+        expect(stubFlush).to.have.callCount(1);
+      });
+    })
+  );
+
+  it(
+    'should execute actions scheduled when flushing in a subsequent flush when some actions are unsubscribed',
+    withDone((done) => {
+      const sandbox = sinon.createSandbox();
+      const stubFlush = sandbox.stub(animationFrameScheduler, 'flush').callThrough();
+
+      // eslint-disable-next-line prefer-const
+      let b: Subscription;
+
+      animationFrameScheduler.schedule(() => {
+        expect(stubFlush).to.have.callCount(1);
+        animationFrameScheduler.schedule(() => {
+          expect(stubFlush).to.have.callCount(2);
+          sandbox.restore();
+          done();
+        });
+        b.unsubscribe();
+      });
+      b = animationFrameScheduler.schedule(() => {
+        done(new Error('Unexpected execution of b'));
+      });
+    })
+  );
+
+  it(
+    'should properly cancel an unnecessary flush',
+    withDone((done) => {
+      const sandbox = sinon.createSandbox();
+      const cancelAnimationFrameStub = sandbox.stub(animationFrameProvider, 'cancelAnimationFrame').callThrough();
+
+      animationFrameScheduler.schedule(() => {
+        expect(animationFrameScheduler.actions).to.have.length(1);
+        const c = animationFrameScheduler.schedule(() => {
+          done(new Error('Unexpected execution of c'));
+        });
+        expect(animationFrameScheduler.actions).to.have.length(2);
+        // What we're testing here is that the unsubscription of action c effects
+        // the cancellation of the animation frame in a scenario in which the
+        // actions queue is not empty - it contains action b.
+        c.unsubscribe();
+        expect(animationFrameScheduler.actions).to.have.length(1);
+        expect(cancelAnimationFrameStub).to.have.callCount(1);
+      });
+      animationFrameScheduler.schedule(() => {
         sandbox.restore();
         done();
       });
-    });
-    animationFrameScheduler.schedule(() => {
-      expect(stubFlush).to.have.callCount(1);
-    });
-  });
-
-  it('should execute actions scheduled when flushing in a subsequent flush when some actions are unsubscribed', (done) => {
-    const sandbox = sinon.createSandbox();
-    const stubFlush = sandbox.stub(animationFrameScheduler, 'flush').callThrough();
-
-    // eslint-disable-next-line prefer-const
-    let b: Subscription;
-
-    animationFrameScheduler.schedule(() => {
-      expect(stubFlush).to.have.callCount(1);
-      animationFrameScheduler.schedule(() => {
-        expect(stubFlush).to.have.callCount(2);
-        sandbox.restore();
-        done();
-      });
-      b.unsubscribe();
-    });
-    b = animationFrameScheduler.schedule(() => {
-      done(new Error('Unexpected execution of b'));
-    });
-  });
-
-  it('should properly cancel an unnecessary flush', (done) => {
-    const sandbox = sinon.createSandbox();
-    const cancelAnimationFrameStub = sandbox.stub(animationFrameProvider, 'cancelAnimationFrame').callThrough();
-
-    animationFrameScheduler.schedule(() => {
-      expect(animationFrameScheduler.actions).to.have.length(1);
-      const c = animationFrameScheduler.schedule(() => {
-        done(new Error('Unexpected execution of c'));
-      });
-      expect(animationFrameScheduler.actions).to.have.length(2);
-      // What we're testing here is that the unsubscription of action c effects
-      // the cancellation of the animation frame in a scenario in which the
-      // actions queue is not empty - it contains action b.
-      c.unsubscribe();
-      expect(animationFrameScheduler.actions).to.have.length(1);
-      expect(cancelAnimationFrameStub).to.have.callCount(1);
-    });
-    animationFrameScheduler.schedule(() => {
-      sandbox.restore();
-      done();
-    });
-  });
+    })
+  );
 });

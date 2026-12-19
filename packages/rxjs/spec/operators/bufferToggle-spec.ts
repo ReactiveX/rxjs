@@ -3,6 +3,7 @@ import { of, concat, timer, EMPTY } from 'rxjs';
 import { bufferToggle, mergeMap, mapTo } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {bufferToggle} */
 describe('bufferToggle operator', () => {
@@ -418,114 +419,126 @@ describe('bufferToggle operator', () => {
     });
   });
 
-  it('should accept openings resolved promise', (done) => {
-    const e1 = concat(timer(10).pipe(mapTo(1)), timer(100).pipe(mapTo(2)), timer(150).pipe(mapTo(3)), timer(200).pipe(mapTo(4)));
+  it(
+    'should accept openings resolved promise',
+    withDone((done) => {
+      const e1 = concat(timer(10).pipe(mapTo(1)), timer(100).pipe(mapTo(2)), timer(150).pipe(mapTo(3)), timer(200).pipe(mapTo(4)));
 
-    const expected = [[1]];
+      const expected = [[1]];
 
-    e1.pipe(
-      bufferToggle(
-        new Promise((resolve: any) => {
-          resolve(42);
-        }),
-        () => {
-          return timer(50);
-        }
-      )
-    ).subscribe({
-      next: (x) => {
-        expect(x).to.deep.equal(expected.shift());
-      },
-      error: (x) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        expect(expected.length).to.be.equal(0);
-        done();
-      },
-    });
-  });
-
-  it('should accept openings rejected promise', (done) => {
-    const e1 = concat(of(1), timer(10).pipe(mapTo(2)), timer(10).pipe(mapTo(3)), timer(100).pipe(mapTo(4)));
-
-    const expected = 42;
-
-    e1.pipe(
-      bufferToggle(
-        new Promise((resolve: any, reject: any) => {
-          reject(expected);
-        }),
-        () => {
-          return timer(50);
-        }
-      )
-    ).subscribe({
-      next: (x) => {
-        done(new Error('should not be called'));
-      },
-      error: (x) => {
-        expect(x).to.equal(expected);
-        done();
-      },
-      complete: () => {
-        done(new Error('should not be called'));
-      },
-    });
-  });
-
-  it('should accept closing selector that returns a resolved promise', (done) => {
-    const e1 = concat(of(1), timer(10).pipe(mapTo(2)), timer(10).pipe(mapTo(3)), timer(100).pipe(mapTo(4)));
-    const expected = [[1]];
-
-    e1.pipe(
-      bufferToggle(
-        of(10),
-        () =>
+      e1.pipe(
+        bufferToggle(
           new Promise((resolve: any) => {
             resolve(42);
-          })
-      )
-    ).subscribe({
-      next: (x) => {
-        expect(x).to.deep.equal(expected.shift());
-      },
-      error: () => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        expect(expected.length).to.be.equal(0);
-        done();
-      },
-    });
-  });
+          }),
+          () => {
+            return timer(50);
+          }
+        )
+      ).subscribe({
+        next: (x) => {
+          expect(x).to.deep.equal(expected.shift());
+        },
+        error: (x) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          expect(expected.length).to.be.equal(0);
+          done();
+        },
+      });
+    })
+  );
 
-  it('should accept closing selector that returns a rejected promise', (done) => {
-    const e1 = concat(of(1), timer(10).pipe(mapTo(2)), timer(10).pipe(mapTo(3)), timer(100).pipe(mapTo(4)));
+  it(
+    'should accept openings rejected promise',
+    withDone((done) => {
+      const e1 = concat(of(1), timer(10).pipe(mapTo(2)), timer(10).pipe(mapTo(3)), timer(100).pipe(mapTo(4)));
 
-    const expected = 42;
+      const expected = 42;
 
-    e1.pipe(
-      bufferToggle(
-        of(10),
-        () =>
+      e1.pipe(
+        bufferToggle(
           new Promise((resolve: any, reject: any) => {
             reject(expected);
-          })
-      )
-    ).subscribe({
-      next: (x) => {
-        done(new Error('should not be called'));
-      },
-      error: (x) => {
-        expect(x).to.equal(expected);
-        done();
-      },
-      complete: () => {
-        done(new Error('should not be called'));
-      },
-    });
-  });
+          }),
+          () => {
+            return timer(50);
+          }
+        )
+      ).subscribe({
+        next: (x) => {
+          done(new Error('should not be called'));
+        },
+        error: (x) => {
+          expect(x).to.equal(expected);
+          done();
+        },
+        complete: () => {
+          done(new Error('should not be called'));
+        },
+      });
+    })
+  );
+
+  it(
+    'should accept closing selector that returns a resolved promise',
+    withDone((done) => {
+      const e1 = concat(of(1), timer(10).pipe(mapTo(2)), timer(10).pipe(mapTo(3)), timer(100).pipe(mapTo(4)));
+      const expected = [[1]];
+
+      e1.pipe(
+        bufferToggle(
+          of(10),
+          () =>
+            new Promise((resolve: any) => {
+              resolve(42);
+            })
+        )
+      ).subscribe({
+        next: (x) => {
+          expect(x).to.deep.equal(expected.shift());
+        },
+        error: () => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          expect(expected.length).to.be.equal(0);
+          done();
+        },
+      });
+    })
+  );
+
+  it(
+    'should accept closing selector that returns a rejected promise',
+    withDone((done) => {
+      const e1 = concat(of(1), timer(10).pipe(mapTo(2)), timer(10).pipe(mapTo(3)), timer(100).pipe(mapTo(4)));
+
+      const expected = 42;
+
+      e1.pipe(
+        bufferToggle(
+          of(10),
+          () =>
+            new Promise((resolve: any, reject: any) => {
+              reject(expected);
+            })
+        )
+      ).subscribe({
+        next: (x) => {
+          done(new Error('should not be called'));
+        },
+        error: (x) => {
+          expect(x).to.equal(expected);
+          done();
+        },
+        complete: () => {
+          done(new Error('should not be called'));
+        },
+      });
+    })
+  );
 
   it('should handle empty closing observable', () => {
     testScheduler.run(({ hot, cold, expectObservable, expectSubscriptions }) => {

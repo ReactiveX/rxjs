@@ -6,6 +6,7 @@ import { of, from, Subject, noop } from 'rxjs';
 import { first, concatMap, delay, take, tap } from 'rxjs/operators';
 import { ReadableStream } from 'web-streams-polyfill';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 function getArguments<T>(...args: T[]) {
   return args;
@@ -43,104 +44,113 @@ describe('from', () => {
     expect(r).to.throw();
   });
 
-  it('should finalize an AsyncGenerator', (done) => {
-    const results: any[] = [];
-    const sideEffects: any[] = [];
+  it(
+    'should finalize an AsyncGenerator',
+    withDone((done) => {
+      const results: any[] = [];
+      const sideEffects: any[] = [];
 
-    async function* gen() {
-      try {
-        let i = 0;
-        while (true) {
-          sideEffects.push(i);
-          yield await i++;
-        }
-      } finally {
-        results.push('finalized generator');
-      }
-    }
-
-    const source = from(gen()).pipe(take(3));
-
-    source.subscribe({
-      next: (value) => results.push(value),
-      complete: () => {
-        results.push('done');
-        setTimeout(() => {
-          expect(sideEffects).to.deep.equal([0, 1, 2]);
-          expect(results).to.deep.equal([0, 1, 2, 'done', 'finalized generator']);
-          done();
-        });
-      },
-    });
-  });
-
-  it('should finalize an AsyncGenerator on error', (done) => {
-    const results: any[] = [];
-    const sideEffects: any[] = [];
-
-    async function* gen() {
-      try {
-        let i = 0;
-        while (true) {
-          sideEffects.push(i);
-          yield await i++;
-        }
-      } finally {
-        results.push('finalized generator');
-      }
-    }
-
-    const source = from(gen()).pipe(
-      tap({
-        next: (value) => {
-          if (value === 2) {
-            throw new Error('weee');
+      async function* gen() {
+        try {
+          let i = 0;
+          while (true) {
+            sideEffects.push(i);
+            yield await i++;
           }
+        } finally {
+          results.push('finalized generator');
+        }
+      }
+
+      const source = from(gen()).pipe(take(3));
+
+      source.subscribe({
+        next: (value) => results.push(value),
+        complete: () => {
+          results.push('done');
+          setTimeout(() => {
+            expect(sideEffects).to.deep.equal([0, 1, 2]);
+            expect(results).to.deep.equal([0, 1, 2, 'done', 'finalized generator']);
+            done();
+          });
         },
-      })
-    );
+      });
+    })
+  );
 
-    source.subscribe({
-      next: (value) => results.push(value),
-      error: () => {
-        results.push('in error');
-        setTimeout(() => {
-          expect(sideEffects).to.deep.equal([0, 1, 2]);
-          expect(results).to.deep.equal([0, 1, 'in error', 'finalized generator']);
-          done();
-        });
-      },
-    });
-  });
+  it(
+    'should finalize an AsyncGenerator on error',
+    withDone((done) => {
+      const results: any[] = [];
+      const sideEffects: any[] = [];
 
-  it('should finalize an AsyncGenerator on unsubscribe', (done) => {
-    const results: any[] = [];
-    const sideEffects: any[] = [];
-    // eslint-disable-next-line prefer-const
-    let subscription: Subscription;
-
-    async function* gen() {
-      try {
-        let i = 0;
-        while (true) {
-          sideEffects.push(i);
-          yield await i++;
-          if (i === 2) {
-            subscription.unsubscribe();
+      async function* gen() {
+        try {
+          let i = 0;
+          while (true) {
+            sideEffects.push(i);
+            yield await i++;
           }
+        } finally {
+          results.push('finalized generator');
         }
-      } finally {
-        results.push('finalized generator');
-        expect(sideEffects).to.deep.equal([0, 1, 2]);
-        expect(results).to.deep.equal([0, 1, 'finalized generator']);
-        done();
       }
-    }
 
-    const source = from(gen());
+      const source = from(gen()).pipe(
+        tap({
+          next: (value) => {
+            if (value === 2) {
+              throw new Error('weee');
+            }
+          },
+        })
+      );
 
-    subscription = source.subscribe((value) => results.push(value));
-  });
+      source.subscribe({
+        next: (value) => results.push(value),
+        error: () => {
+          results.push('in error');
+          setTimeout(() => {
+            expect(sideEffects).to.deep.equal([0, 1, 2]);
+            expect(results).to.deep.equal([0, 1, 'in error', 'finalized generator']);
+            done();
+          });
+        },
+      });
+    })
+  );
+
+  it(
+    'should finalize an AsyncGenerator on unsubscribe',
+    withDone((done) => {
+      const results: any[] = [];
+      const sideEffects: any[] = [];
+      // eslint-disable-next-line prefer-const
+      let subscription: Subscription;
+
+      async function* gen() {
+        try {
+          let i = 0;
+          while (true) {
+            sideEffects.push(i);
+            yield await i++;
+            if (i === 2) {
+              subscription.unsubscribe();
+            }
+          }
+        } finally {
+          results.push('finalized generator');
+          expect(sideEffects).to.deep.equal([0, 1, 2]);
+          expect(results).to.deep.equal([0, 1, 'finalized generator']);
+          done();
+        }
+      }
+
+      const source = from(gen());
+
+      subscription = source.subscribe((value) => results.push(value));
+    })
+  );
 
   it('should finalize a generator', () => {
     const results: any[] = [];
@@ -257,32 +267,11 @@ describe('from', () => {
   }
 
   for (const source of sources) {
-    it(`should accept ${source.name}`, (done) => {
-      let nextInvoked = false;
-      from(source.createValue()).subscribe({
-        next: (x) => {
-          nextInvoked = true;
-          expect(x).to.equal('x');
-        },
-        error: (x) => {
-          done(new Error('should not be called'));
-        },
-        complete: () => {
-          expect(nextInvoked).to.equal(true);
-          done();
-        },
-      });
-    });
-
-    it(`should accept a function that implements [Symbol.observable]`, (done) => {
-      const subject = new Subject<any>();
-      const handler: any = (arg: any) => subject.next(arg);
-      handler[Symbol.observable ?? '@@observable'] = () => subject;
-      let nextInvoked = false;
-
-      from(handler as any)
-        .pipe(first())
-        .subscribe({
+    it(
+      `should accept ${source.name}`,
+      withDone((done) => {
+        let nextInvoked = false;
+        from(source.createValue()).subscribe({
           next: (x) => {
             nextInvoked = true;
             expect(x).to.equal('x');
@@ -295,20 +284,50 @@ describe('from', () => {
             done();
           },
         });
-      handler('x');
-    });
+      })
+    );
 
-    it('should accept a thennable that happens to have a subscribe method', (done) => {
-      // There was an issue with our old `isPromise` check that caused this to fail
-      const input = Promise.resolve('test');
-      (input as any).subscribe = noop;
-      from(input).subscribe({
-        next: (x) => {
-          expect(x).to.equal('test');
-          done();
-        },
-      });
-    });
+    it(
+      `should accept a function that implements [Symbol.observable]`,
+      withDone((done) => {
+        const subject = new Subject<any>();
+        const handler: any = (arg: any) => subject.next(arg);
+        handler[Symbol.observable ?? '@@observable'] = () => subject;
+        let nextInvoked = false;
+
+        from(handler as any)
+          .pipe(first())
+          .subscribe({
+            next: (x) => {
+              nextInvoked = true;
+              expect(x).to.equal('x');
+            },
+            error: (x) => {
+              done(new Error('should not be called'));
+            },
+            complete: () => {
+              expect(nextInvoked).to.equal(true);
+              done();
+            },
+          });
+        handler('x');
+      })
+    );
+
+    it(
+      'should accept a thennable that happens to have a subscribe method',
+      withDone((done) => {
+        // There was an issue with our old `isPromise` check that caused this to fail
+        const input = Promise.resolve('test');
+        (input as any).subscribe = noop;
+        from(input).subscribe({
+          next: (x) => {
+            expect(x).to.equal('test');
+            done();
+          },
+        });
+      })
+    );
   }
 
   it('should appropriately handle errors from an iterator', () => {
@@ -346,61 +365,67 @@ describe('from', () => {
     expect(finallyExecuted).to.be.true;
   });
 
-  it('should support ReadableStream-like objects', (done) => {
-    const input = [0, 1, 2];
-    const output: number[] = [];
+  it(
+    'should support ReadableStream-like objects',
+    withDone((done) => {
+      const input = [0, 1, 2];
+      const output: number[] = [];
 
-    const readableStream = new ReadableStream({
-      pull(controller) {
-        if (input.length > 0) {
-          controller.enqueue(input.shift());
+      const readableStream = new ReadableStream({
+        pull(controller) {
+          if (input.length > 0) {
+            controller.enqueue(input.shift());
 
-          if (input.length === 0) {
-            controller.close();
+            if (input.length === 0) {
+              controller.close();
+            }
           }
-        }
-      },
-    });
+        },
+      });
 
-    from(readableStream).subscribe({
-      next: (value) => {
-        output.push(value);
-        expect(readableStream.locked).to.equal(true);
-      },
-      complete: () => {
-        expect(output).to.deep.equal([0, 1, 2]);
-        expect(readableStream.locked).to.equal(false);
-        done();
-      },
-    });
-  });
+      from(readableStream).subscribe({
+        next: (value) => {
+          output.push(value);
+          expect(readableStream.locked).to.equal(true);
+        },
+        complete: () => {
+          expect(output).to.deep.equal([0, 1, 2]);
+          expect(readableStream.locked).to.equal(false);
+          done();
+        },
+      });
+    })
+  );
 
-  it('should lock and release ReadableStream-like objects', (done) => {
-    const input = [0, 1, 2];
-    const output: number[] = [];
+  it(
+    'should lock and release ReadableStream-like objects',
+    withDone((done) => {
+      const input = [0, 1, 2];
+      const output: number[] = [];
 
-    const readableStream = new ReadableStream({
-      pull(controller) {
-        if (input.length > 0) {
-          controller.enqueue(input.shift());
+      const readableStream = new ReadableStream({
+        pull(controller) {
+          if (input.length > 0) {
+            controller.enqueue(input.shift());
 
-          if (input.length === 0) {
-            controller.close();
+            if (input.length === 0) {
+              controller.close();
+            }
           }
-        }
-      },
-    });
+        },
+      });
 
-    from(readableStream).subscribe({
-      next: (value) => {
-        output.push(value);
-        expect(readableStream.locked).to.equal(true);
-      },
-      complete: () => {
-        expect(output).to.deep.equal([0, 1, 2]);
-        expect(readableStream.locked).to.equal(false);
-        done();
-      },
-    });
-  });
+      from(readableStream).subscribe({
+        next: (value) => {
+          output.push(value);
+          expect(readableStream.locked).to.equal(true);
+        },
+        complete: () => {
+          expect(output).to.deep.equal([0, 1, 2]);
+          expect(readableStream.locked).to.equal(false);
+          done();
+        },
+      });
+    })
+  );
 });

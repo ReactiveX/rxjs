@@ -4,6 +4,7 @@ import { asapScheduler, defer, Observable, from, of, scheduled, timer } from 'rx
 import { asInteropObservable } from '../helpers/interop-helper';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {mergeMap} */
 describe('mergeMap', () => {
@@ -62,79 +63,91 @@ describe('mergeMap', () => {
     });
   });
 
-  it('should map values to constant resolved promises and merge', (done) => {
-    const source = from([4, 3, 2, 1]);
-    const project = () => from(Promise.resolve(42));
+  it(
+    'should map values to constant resolved promises and merge',
+    withDone((done) => {
+      const source = from([4, 3, 2, 1]);
+      const project = () => from(Promise.resolve(42));
 
-    const results: number[] = [];
-    source.pipe(mergeMap(project)).subscribe({
-      next: (x) => {
-        results.push(x);
-      },
-      error: (err) => {
-        done(new Error('Subscriber error handler not supposed to be called.'));
-      },
-      complete: () => {
-        expect(results).to.deep.equal([42, 42, 42, 42]);
-        done();
-      },
-    });
-  });
+      const results: number[] = [];
+      source.pipe(mergeMap(project)).subscribe({
+        next: (x) => {
+          results.push(x);
+        },
+        error: (err) => {
+          done(new Error('Subscriber error handler not supposed to be called.'));
+        },
+        complete: () => {
+          expect(results).to.deep.equal([42, 42, 42, 42]);
+          done();
+        },
+      });
+    })
+  );
 
-  it('should map values to constant rejected promises and merge', (done) => {
-    const source = from([4, 3, 2, 1]);
-    const project = () => from(Promise.reject<number>(42));
+  it(
+    'should map values to constant rejected promises and merge',
+    withDone((done) => {
+      const source = from([4, 3, 2, 1]);
+      const project = () => from(Promise.reject<number>(42));
 
-    source.pipe(mergeMap(project)).subscribe({
-      next: (x) => {
-        done(new Error('Subscriber next handler not supposed to be called.'));
-      },
-      error: (err) => {
-        expect(err).to.equal(42);
-        done();
-      },
-      complete: () => {
-        done(new Error('Subscriber complete handler not supposed to be called.'));
-      },
-    });
-  });
+      source.pipe(mergeMap(project)).subscribe({
+        next: (x) => {
+          done(new Error('Subscriber next handler not supposed to be called.'));
+        },
+        error: (err) => {
+          expect(err).to.equal(42);
+          done();
+        },
+        complete: () => {
+          done(new Error('Subscriber complete handler not supposed to be called.'));
+        },
+      });
+    })
+  );
 
-  it('should map values to resolved promises and merge', (done) => {
-    const source = from([4, 3, 2, 1]);
-    const project = (value: number, index: number) => from(Promise.resolve(value + index));
+  it(
+    'should map values to resolved promises and merge',
+    withDone((done) => {
+      const source = from([4, 3, 2, 1]);
+      const project = (value: number, index: number) => from(Promise.resolve(value + index));
 
-    const results: number[] = [];
-    source.pipe(mergeMap(project)).subscribe({
-      next: (x) => {
-        results.push(x);
-      },
-      error: (err) => {
-        done(new Error('Subscriber error handler not supposed to be called.'));
-      },
-      complete: () => {
-        expect(results).to.deep.equal([4, 4, 4, 4]);
-        done();
-      },
-    });
-  });
+      const results: number[] = [];
+      source.pipe(mergeMap(project)).subscribe({
+        next: (x) => {
+          results.push(x);
+        },
+        error: (err) => {
+          done(new Error('Subscriber error handler not supposed to be called.'));
+        },
+        complete: () => {
+          expect(results).to.deep.equal([4, 4, 4, 4]);
+          done();
+        },
+      });
+    })
+  );
 
-  it('should map values to rejected promises and merge', (done) => {
-    const source = from([4, 3, 2, 1]);
-    const project = (value: number, index: number) => from(Promise.reject<string>('' + value + '-' + index));
+  it(
+    'should map values to rejected promises and merge',
+    withDone((done) => {
+      const source = from([4, 3, 2, 1]);
+      const project = (value: number, index: number) => from(Promise.reject<string>('' + value + '-' + index));
 
-    source.pipe(mergeMap(project)).subscribe({
-      next: (x) => {
-        done(new Error('Subscriber next handler not supposed to be called.'));
-      },
-      error: (err) => {
-        expect(err).to.equal('4-0');
-        done();
-      },
-      complete: () => {
-        done(new Error('Subscriber complete handler not supposed to be called.'));
-      },
-    });
-  });
+      source.pipe(mergeMap(project)).subscribe({
+        next: (x) => {
+          done(new Error('Subscriber next handler not supposed to be called.'));
+        },
+        error: (err) => {
+          expect(err).to.equal('4-0');
+          done();
+        },
+        complete: () => {
+          done(new Error('Subscriber complete handler not supposed to be called.'));
+        },
+      });
+    })
+  );
 
   it('should mergeMap many outer values to many inner values', () => {
     testScheduler.run(({ cold, hot, expectObservable, expectSubscriptions }) => {
@@ -831,38 +844,71 @@ describe('mergeMap', () => {
     expect(completed).to.be.true;
   });
 
-  it('should support nested merges', (done) => {
-    // Added as a failing test when investigating:
-    // https://github.com/ReactiveX/rxjs/issues/4071
+  it(
+    'should support nested merges',
+    withDone((done) => {
+      // Added as a failing test when investigating:
+      // https://github.com/ReactiveX/rxjs/issues/4071
 
-    const results: (number | string)[] = [];
+      const results: (number | string)[] = [];
 
-    of(1)
-      .pipe(mergeMap(() => defer(() => scheduled([2], asapScheduler)).pipe(mergeMap(() => defer(() => scheduled([3], asapScheduler))))))
-      .subscribe({
-        next(value: any) {
-          results.push(value);
-        },
-        complete() {
-          results.push('done');
-        },
+      of(1)
+        .pipe(mergeMap(() => defer(() => scheduled([2], asapScheduler)).pipe(mergeMap(() => defer(() => scheduled([3], asapScheduler))))))
+        .subscribe({
+          next(value: any) {
+            results.push(value);
+          },
+          complete() {
+            results.push('done');
+          },
+        });
+
+      setTimeout(() => {
+        expect(results).to.deep.equal([3, 'done']);
+        done();
+      }, 0);
+    })
+  );
+
+  it(
+    'should support nested merges with promises',
+    withDone((done) => {
+      // Added as a failing test when investigating:
+      // https://github.com/ReactiveX/rxjs/issues/4071
+
+      const results: (number | string)[] = [];
+
+      of(1)
+        .pipe(mergeMap(() => from(Promise.resolve(2)).pipe(mergeMap(() => Promise.resolve(3)))))
+        .subscribe({
+          next(value) {
+            results.push(value);
+          },
+          complete() {
+            results.push('done');
+          },
+        });
+
+      setTimeout(() => {
+        expect(results).to.deep.equal([3, 'done']);
+        done();
+      }, 0);
+    })
+  );
+
+  it(
+    'should support wrapped sources',
+    withDone((done) => {
+      // Added as a failing test when investigating:
+      // https://github.com/ReactiveX/rxjs/issues/4095
+
+      const results: (number | string)[] = [];
+
+      const wrapped = new Observable<number>((subscriber) => {
+        const subscription = timer(0, asapScheduler).subscribe(subscriber);
+        return () => subscription.unsubscribe();
       });
-
-    setTimeout(() => {
-      expect(results).to.deep.equal([3, 'done']);
-      done();
-    }, 0);
-  });
-
-  it('should support nested merges with promises', (done) => {
-    // Added as a failing test when investigating:
-    // https://github.com/ReactiveX/rxjs/issues/4071
-
-    const results: (number | string)[] = [];
-
-    of(1)
-      .pipe(mergeMap(() => from(Promise.resolve(2)).pipe(mergeMap(() => Promise.resolve(3)))))
-      .subscribe({
+      wrapped.pipe(mergeMap(() => timer(0, asapScheduler))).subscribe({
         next(value) {
           results.push(value);
         },
@@ -871,36 +917,12 @@ describe('mergeMap', () => {
         },
       });
 
-    setTimeout(() => {
-      expect(results).to.deep.equal([3, 'done']);
-      done();
-    }, 0);
-  });
-
-  it('should support wrapped sources', (done) => {
-    // Added as a failing test when investigating:
-    // https://github.com/ReactiveX/rxjs/issues/4095
-
-    const results: (number | string)[] = [];
-
-    const wrapped = new Observable<number>((subscriber) => {
-      const subscription = timer(0, asapScheduler).subscribe(subscriber);
-      return () => subscription.unsubscribe();
-    });
-    wrapped.pipe(mergeMap(() => timer(0, asapScheduler))).subscribe({
-      next(value) {
-        results.push(value);
-      },
-      complete() {
-        results.push('done');
-      },
-    });
-
-    setTimeout(() => {
-      expect(results).to.deep.equal([0, 'done']);
-      done();
-    }, 0);
-  });
+      setTimeout(() => {
+        expect(results).to.deep.equal([0, 'done']);
+        done();
+      }, 0);
+    })
+  );
 
   // NOTE: From https://github.com/ReactiveX/rxjs/issues/5436
   it('should properly handle errors from iterables that are processed after some async', () => {

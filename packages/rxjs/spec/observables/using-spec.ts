@@ -1,9 +1,10 @@
 import { expect } from 'chai';
 import { using, range, Subscription } from 'rxjs';
 import { take } from 'rxjs/operators';
+import { withDone } from '../helpers/withDone';
 
 describe('using', () => {
-  it('should dispose of the resource when the subscription is disposed', (done) => {
+  it('should dispose of the resource when the subscription is disposed', withDone((done) => {
     let disposed = false;
     const source = using(
       () => new Subscription(() => disposed = true),
@@ -18,9 +19,9 @@ describe('using', () => {
     } else {
       done(new Error('disposed should be true but was false'));
     }
-  });
+  }));
 
-  it('should accept factory returns promise resolves', (done) => {
+  it('should accept factory returns promise resolves', withDone((done) => {
     const expected = 42;
 
     let disposed = false;
@@ -35,9 +36,9 @@ describe('using', () => {
     }, complete: () => {
       done();
     } });
-  });
+  }));
 
-  it('should accept factory returns promise rejects', (done) => {
+  it('should accept factory returns promise rejects', withDone((done) => {
     const expected = 42;
 
     let disposed = false;
@@ -53,9 +54,9 @@ describe('using', () => {
     }, complete: () => {
       done(new Error('should not be called'));
     } });
-  });
+  }));
 
-  it('should raise error when resource factory throws', (done) => {
+  it('should raise error when resource factory throws', withDone((done) => {
     const expectedError = 'expected';
     const error = 'error';
 
@@ -76,9 +77,9 @@ describe('using', () => {
     }, complete: () => {
       done(new Error('should not be called'));
     } });
-  });
+  }));
 
-  it('should raise error when observable factory throws', (done) => {
+  it('should raise error when observable factory throws', withDone((done) => {
     const error = 'error';
     let disposed = false;
 
@@ -97,5 +98,5 @@ describe('using', () => {
     }, complete: () => {
       done(new Error('should not be called'));
     } });
-  });
+  }));
 });

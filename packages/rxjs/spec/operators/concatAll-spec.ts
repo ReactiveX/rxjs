@@ -3,6 +3,7 @@ import { from, throwError, of, scheduled, Observable, defer } from 'rxjs';
 import { concatAll, take, mergeMap, finalize, delay } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {concatAll} */
 describe('concatAll operator', () => {
@@ -26,37 +27,39 @@ describe('concatAll operator', () => {
     });
   });
 
-  it('should concat sources from promise', function (done) {
-    this.timeout(2000);
-    const sources = from([
-      new Promise<number>((res) => {
-        res(0);
-      }),
-      new Promise<number>((res) => {
-        res(1);
-      }),
-      new Promise<number>((res) => {
-        res(2);
-      }),
-      new Promise<number>((res) => {
-        res(3);
-      }),
-    ]).pipe(take(10));
+  it(
+    'should concat sources from promise',
+    withDone(function (done) {
+      const sources = from([
+        new Promise<number>((res) => {
+          res(0);
+        }),
+        new Promise<number>((res) => {
+          res(1);
+        }),
+        new Promise<number>((res) => {
+          res(2);
+        }),
+        new Promise<number>((res) => {
+          res(3);
+        }),
+      ]).pipe(take(10));
 
-    const res: number[] = [];
-    sources.pipe(concatAll()).subscribe({
-      next: (x) => {
-        res.push(x);
-      },
-      error: (err) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        expect(res).to.deep.equal([0, 1, 2, 3]);
-        done();
-      },
-    });
-  });
+      const res: number[] = [];
+      sources.pipe(concatAll()).subscribe({
+        next: (x) => {
+          res.push(x);
+        },
+        error: (err) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          expect(res).to.deep.equal([0, 1, 2, 3]);
+          done();
+        },
+      });
+    })
+  );
 
   it('should finalize before moving to the next observable', () => {
     const results: any[] = [];
@@ -93,39 +96,40 @@ describe('concatAll operator', () => {
     ]);
   });
 
-  it('should concat and raise error from promise', function (done) {
-    this.timeout(2000);
+  it(
+    'should concat and raise error from promise',
+    withDone(function (done) {
+      const sources = from([
+        new Promise<number>((res) => {
+          res(0);
+        }),
+        new Promise<number>((res, rej) => {
+          rej(1);
+        }),
+        new Promise<number>((res) => {
+          res(2);
+        }),
+        new Promise<number>((res) => {
+          res(3);
+        }),
+      ]).pipe(take(10));
 
-    const sources = from([
-      new Promise<number>((res) => {
-        res(0);
-      }),
-      new Promise<number>((res, rej) => {
-        rej(1);
-      }),
-      new Promise<number>((res) => {
-        res(2);
-      }),
-      new Promise<number>((res) => {
-        res(3);
-      }),
-    ]).pipe(take(10));
-
-    const res: number[] = [];
-    sources.pipe(concatAll()).subscribe({
-      next: (x) => {
-        res.push(x);
-      },
-      error: (err) => {
-        expect(res.length).to.equal(1);
-        expect(err).to.equal(1);
-        done();
-      },
-      complete: () => {
-        done(new Error('should not be called'));
-      },
-    });
-  });
+      const res: number[] = [];
+      sources.pipe(concatAll()).subscribe({
+        next: (x) => {
+          res.push(x);
+        },
+        error: (err) => {
+          expect(res.length).to.equal(1);
+          expect(err).to.equal(1);
+          done();
+        },
+        complete: () => {
+          done(new Error('should not be called'));
+        },
+      });
+    })
+  );
 
   it('should concat all observables in an observable', () => {
     testScheduler.run(({ expectObservable }) => {

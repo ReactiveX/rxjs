@@ -3,6 +3,7 @@ import { retryWhen, map, mergeMap, takeUntil, take } from 'rxjs/operators';
 import { of, EMPTY, Observable, throwError } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {retryWhen} */
 describe('retryWhen', () => {
@@ -52,66 +53,72 @@ describe('retryWhen', () => {
     });
   });
 
-  it('should retry when notified via returned notifier on thrown error', (done) => {
-    let retried = false;
-    const expected = [1, 2, 1, 2];
-    let i = 0;
-    of(1, 2, 3)
-      .pipe(
-        map((n: number) => {
-          if (n === 3) {
-            throw 'bad';
-          }
-          return n;
-        }),
-        retryWhen((errors: any) =>
-          errors.pipe(
-            map((x: any) => {
-              expect(x).to.equal('bad');
-              if (retried) {
-                throw new Error('done');
-              }
-              retried = true;
-              return x;
-            })
+  it(
+    'should retry when notified via returned notifier on thrown error',
+    withDone((done) => {
+      let retried = false;
+      const expected = [1, 2, 1, 2];
+      let i = 0;
+      of(1, 2, 3)
+        .pipe(
+          map((n: number) => {
+            if (n === 3) {
+              throw 'bad';
+            }
+            return n;
+          }),
+          retryWhen((errors: any) =>
+            errors.pipe(
+              map((x: any) => {
+                expect(x).to.equal('bad');
+                if (retried) {
+                  throw new Error('done');
+                }
+                retried = true;
+                return x;
+              })
+            )
           )
         )
-      )
-      .subscribe({
-        next(x: any) {
-          expect(x).to.equal(expected[i++]);
-        },
-        error(err: any) {
-          expect(err).to.be.an('error', 'done');
-          done();
-        },
-      });
-  });
+        .subscribe({
+          next(x: any) {
+            expect(x).to.equal(expected[i++]);
+          },
+          error(err: any) {
+            expect(err).to.be.an('error', 'done');
+            done();
+          },
+        });
+    })
+  );
 
-  it('should retry when notified and complete on returned completion', (done) => {
-    const expected = [1, 2, 1, 2];
-    of(1, 2, 3)
-      .pipe(
-        map((n: number) => {
-          if (n === 3) {
-            throw 'bad';
-          }
-          return n;
-        }),
-        retryWhen(() => EMPTY)
-      )
-      .subscribe({
-        next(n: number) {
-          expect(n).to.equal(expected.shift());
-        },
-        error() {
-          done(new Error('should not be called'));
-        },
-        complete() {
-          done();
-        },
-      });
-  });
+  it(
+    'should retry when notified and complete on returned completion',
+    withDone((done) => {
+      const expected = [1, 2, 1, 2];
+      of(1, 2, 3)
+        .pipe(
+          map((n: number) => {
+            if (n === 3) {
+              throw 'bad';
+            }
+            return n;
+          }),
+          retryWhen(() => EMPTY)
+        )
+        .subscribe({
+          next(n: number) {
+            expect(n).to.equal(expected.shift());
+          },
+          error() {
+            done(new Error('should not be called'));
+          },
+          complete() {
+            done();
+          },
+        });
+    })
+  );
 
   it('should apply an empty notifier on an empty source', () => {
     rxTest.run(({ cold, expectObservable, expectSubscriptions }) => {
