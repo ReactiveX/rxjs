@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": false,
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2022", "dom"],
+    "types": [],
+    "paths": {
+      "rxjs": ["../../dist/types/index.d.ts"],
+      "rxjs/*": ["../../dist/types/*/index.d.ts"],
+      "@rxjs/observable": ["../../../observable/dist/esm/index.d.ts"]
+    }
+  },
+  "files": ["consumer.ts"]
+}

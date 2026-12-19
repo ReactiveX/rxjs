@@ -3,43 +3,103 @@ name: CI
 on:
   pull_request:
     types: ['opened', 'reopened', 'synchronize']
+  push:
+    branches: ['8.x']
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Node ${{ matrix.node }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
+      fail-fast: false
       matrix:
-        node: ['18', '20']
-
-    name: Node ${{ matrix.node }} build
+        node: ['22', '24', '26']
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Dependencies
+      - name: Install dependencies
         uses: ./.github/actions/install-dependencies
         with:
           node-version: ${{ matrix.node }}
 
-      - name: Build, test and lint all projects (except website)
-        run: yarn nx run-many -t build lint test --exclude=rxjs.dev
+      - name: Build
+        run: pnpm build
 
-      - name: rxjs lint
-        run: yarn workspace rxjs lint
-      - name: rxjs build
-        run: yarn workspace rxjs build
-      - name: rxjs test
-        run: yarn workspace rxjs test
-      - name: rxjs dtslint
-        run: yarn workspace rxjs dtslint
-      - name: rxjs test:import
-        run: yarn workspace rxjs test:import
-      - name: rxjs test:esm
-        run: yarn workspace rxjs test:esm
-      - name: rxjs.dev build
-        run: yarn workspace rxjs.dev build --prod
-      - name: rxjs.dev test
-        run: yarn workspace rxjs.dev test --watch=false --browsers=ChromeHeadless
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Type tests
+        run: pnpm test:types
+
+      - name: Circular dependency check
+        run: pnpm --filter rxjs run test:circular
+
+      - name: ESM smoke test
+        run: pnpm --filter rxjs run test:esm
+
+      - name: Import tests (Node, browser, Vite, webpack)
+        if: matrix.node == '24'
+        run: pnpm --filter rxjs run test:import
+
+  types:
+    name: Types on TypeScript ${{ matrix.typescript }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        typescript: ['5.5', '6.0', '7.1']
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install dependencies
+        uses: ./.github/actions/install-dependencies
+        with:
+          node-version: '24'
+
+      - name: Build
+        run: pnpm build
+
+      - name: Compile the published declarations
+        working-directory: packages/rxjs
+        run: npx --yes --package typescript@${{ matrix.typescript }} tsc -p integration/types/tsconfig.json
+
+  size-and-speed:
+    name: Size and speed vs 7.8.2 (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install dependencies
+        uses: ./.github/actions/install-dependencies
+        with:
+          node-version: '24'
+
+      - name: Build
+        run: pnpm build
+
+      - name: Bundle size
+        run: |
+          echo '## Bundle size vs rxjs@7.8.2' >> "$GITHUB_STEP_SUMMARY"
+          pnpm --silent size >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Benchmarks
+        run: |
+          echo '## Benchmarks vs rxjs@7.8.2 (Node 24, median of 5 rounds)' >> "$GITHUB_STEP_SUMMARY"
+          pnpm --silent bench --rounds 5 >> "$GITHUB_STEP_SUMMARY"

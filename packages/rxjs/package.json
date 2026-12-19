@@ -69,7 +69,8 @@
     "compile": "tsc -b ./src/tsconfig.cjs.json ./src/tsconfig.esm.json ./src/tsconfig.types.json",
     "build:clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "pnpm run build:clean && pnpm run compile && node ./tools/generate-alias.js",
-    "copy_common_package_files": "node ../../scripts/copy-common-package-files.mjs"
+    "copy_common_package_files": "node ../../scripts/copy-common-package-files.mjs",
+    "test:types:compat": "tsc -p integration/types/tsconfig.json"
   },
   "repository": {
     "type": "git",
