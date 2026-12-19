@@ -180,38 +180,20 @@ Other scenarios for macro performance testing may include common end-to-end scen
 app where you feel RxJS is performing poorly, please [submit an issue](https://github.com/ReactiveX/rxjs/issues/) and include a minimal code example showing
 your performance issues. We would love to solve perf for your real-world problems and add those tests to our perf test battery.
 
-Macro performance tests can be run by hosting the root directory with any web server (we use [http-server](https://www.npmjs.com/package/http-server)),
-then running:
+Size and speed are compared against rxjs@7.8.2 on every pull request (see the CI job summary). To run the same
+reports locally:
 
 ```sh
-yarn build_all
-protractor protractor.conf.js
-```
-
-### Micro
-
-[Micro performance tests](perf/micro) really only serve to test operations per second. They're quick and easy to develop, and provide a reasonable look into the
-relative performance of our operators versus prior versions. All operators should have corresponding micro performance tests.
-
-Micro performance test can be run with:
-
-```sh
-yarn build_all
-node perf/micro
-```
-
-If you wish to run a single micro performance test, you can do so by providing a single argument with the name of the perf test file(s):
-
-```sh
-node perf/micro zip
+pnpm build
+pnpm size
+pnpm bench            # --rounds 7 for steadier numbers, --filter mergeMap to run matching cases only
 ```
 
 ## Commit Message Guidelines
 
 We have very precise rules over how our git commit messages can be formatted. This leads to **more
 readable messages** that are easy to follow when looking through the **project history**. But also,
-we use the git commit messages to **generate the RxJS change log**. Helper script `yarn commit`
-provides command line based wizard to format commit message easily.
+we use the git commit messages to **generate the RxJS change log**.
 
 ### Commit Message Format
 

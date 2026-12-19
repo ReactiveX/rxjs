@@ -31,9 +31,11 @@ By contributing or commenting on issues in this repository, whether you've read 
 
 ## Development
 
-Because of [this issue](https://github.com/npm/rfcs/issues/287#issuecomment-1727960500) we're using `yarn`. (Basically the docs app uses `@types/jasmine`, and the package uses `@types/mocha` and they get hoisted to the top level by `npm install` with workspaces, and then TypeScript vomits everywhere when you try to build).
+The 8.x workspace uses [pnpm](https://pnpm.io) and Node 22.12 or later.
 
 1. `cd` to the repository root
-2. `yarn install` to install all dependencies
-3. `yarn workspace rxjs test` will run the RxJS test suite
-4. `yarn workspace rxjs.dev start` will start the rxjs.dev documentation site local development server
+2. `pnpm install` to install all dependencies
+3. `pnpm build` to build every package
+4. `pnpm test` to run the unit tests (vitest), and `pnpm test:types` to run the type tests against the build
+5. `pnpm lint` to lint
+6. `pnpm size` and `pnpm bench` to compare bundle size and speed against rxjs@7.8.2 (after `pnpm build`)
