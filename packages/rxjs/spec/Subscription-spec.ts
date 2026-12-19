@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { Observable, UnsubscriptionError, Subscription, merge } from 'rxjs';
 import { withDone } from './helpers/withDone';
-import sinon = require('sinon');
+import * as sinon from 'sinon';
 
 /** @test {Subscription} */
 describe('Subscription', () => {

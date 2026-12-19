@@ -325,7 +325,9 @@ export class WebSocketSubject<In, Out = In> extends Observable<Out> {
       this._inputBuffer.push(value);
     } else {
       try {
-        this._socket.send(this._config.serializer(value));
+        // TS 5.7+ DOM typings narrow `send` to `ArrayBufferView<ArrayBuffer>`; our public
+        // `WebSocketMessage` still allows any `ArrayBufferView`, which browsers accept.
+        this._socket.send(this._config.serializer(value) as Parameters<WebSocket['send']>[0]);
       } catch (err: any) {
         this.error(err);
       }

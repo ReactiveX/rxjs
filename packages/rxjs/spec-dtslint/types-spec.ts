@@ -68,7 +68,7 @@ describe('Cons', () => {
 
   it('should support rest tuples', () => {
     let explicit: Cons<A, B[]>;
-    const inferred = explicit!; // $ExpectType [arg: A, ...rest: B[]]
+    const inferred = explicit!; // $ExpectType [A, ...B[]]
   });
 });
 

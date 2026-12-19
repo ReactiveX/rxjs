@@ -59,10 +59,10 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "lint": "eslint src spec spec-dtslint",
+    "lint": "eslint src spec",
     "test": "vitest --run",
     "test:watch": "vitest",
-    "test:types": "tsc -p spec-dtslint/tsconfig.json && eslint --no-config-lookup -c ../../eslint.types.config.mjs spec-dtslint",
+    "test:types": "cd ../.. && eslint -c eslint.types.config.mjs packages/rxjs/spec-dtslint",
     "test:esm": "node spec/module-test-spec.mjs",
     "test:circular": "dependency-cruiser --validate .dependency-cruiser.json -x \"^node_modules\" dist/esm",
     "test:import": "node integration/import/runner.js",
