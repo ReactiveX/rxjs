@@ -1,0 +1,13 @@
+// Cloudflare Worker that serves the built VitePress site (https://rxjs.dev).
+// Static assets only: there is no Worker script. Redirects and headers live in
+// docs/public/_redirects and docs/public/_headers, which VitePress copies into
+// the build output.
+{
+  "name": "rxjs-dev",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./.vitepress/dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

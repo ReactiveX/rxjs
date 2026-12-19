@@ -1,12 +1,13 @@
 name: Docs site
 
 # Builds the VitePress docs site (rxjs.dev-next) on pull requests, and deploys
-# it to https://rxjs.dev (Firebase Hosting project `rxjs-dev`) on pushes to 7.x
-# or when run by hand.
+# it to https://rxjs.dev (the `rxjs-dev` Cloudflare Worker, static assets only)
+# on pushes to 7.x or when run by hand.
 #
-# Deploying needs the `FIREBASE_SERVICE_ACCOUNT` secret on the `docs-production`
-# environment: the JSON key of a service account in the `rxjs-dev` project with
-# the "Firebase Hosting Admin" role. Without it the deploy job is skipped.
+# Deploying needs two secrets on the `docs-production` environment:
+#   CLOUDFLARE_API_TOKEN   an API token with the "Edit Cloudflare Workers" template
+#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account ID
+# Without them the deploy step is skipped.
 
 on:
   pull_request:
@@ -72,18 +73,15 @@ jobs:
           npm --prefix rxjs.dev-next ci
       - name: Build
         run: npm run docs:build:vitepress
-      - name: Deploy to Firebase Hosting
+      - name: Deploy to Cloudflare
         working-directory: rxjs.dev-next
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "::warning::FIREBASE_SERVICE_ACCOUNT is not set; skipping deploy."
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Cloudflare secrets are not set; skipping deploy."
             exit 0
           fi
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
-          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
-          npx --yes firebase-tools@16.0.1 deploy --only hosting:stable --project rxjs-dev \
-            --message "Commit: $COMMIT_SHA" --non-interactive
+          npx --yes wrangler@4.176.0 deploy --message "Commit: $COMMIT_SHA"

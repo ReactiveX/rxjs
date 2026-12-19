@@ -9,7 +9,7 @@ export default defineConfig({
   srcDir: 'docs',
 
   // Serve and link extensionless URLs, matching the URLs the previous
-  // Angular site used. Firebase Hosting `cleanUrls` serves them.
+  // Angular site used. Cloudflare serves them (html_handling in wrangler.jsonc).
   cleanUrls: true,
 
   // Migrated guides still use the Angular site's API URL scheme. Keep every
