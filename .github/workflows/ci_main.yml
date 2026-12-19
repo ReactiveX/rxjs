@@ -61,7 +61,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Fetch the RxJS 7 migration-evidence source
-        run: git fetch --no-tags --depth=1 origin 7.x:7.x
+        # Pin 7.x to the commit the ported-test manifest was generated from, so
+        # new commits on the 7.x branch don't make the generated evidence stale.
+        run: |
+          source_commit="$(jq -r .sourceCommit packages/rxjs/test/ported/manifest.generated.json)"
+          git fetch --no-tags --depth=1 origin "+${source_commit}:refs/heads/7.x"
 
       - name: Install dependencies
         uses: ./.github/actions/install-dependencies
