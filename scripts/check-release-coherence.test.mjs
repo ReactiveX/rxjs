@@ -44,7 +44,7 @@ function validInput() {
       'test:bundle-analysis',
       'test:release:safari',
       'test:workflows',
-      'git fetch --no-tags --depth=1 origin 7.x:7.x',
+      'source_commit="$(jq -r .sourceCommit packages/rxjs/test/ported/manifest.generated.json)"\n          git fetch --no-tags --depth=1 origin "+${source_commit}:refs/heads/7.x"',
       'pnpm --filter @rxjs/observable-polyfill run build\n          pnpm --filter rxjs run build',
     ].join('\n'),
     tsWorkflowSource: [
@@ -214,7 +214,10 @@ test('rejects removal of WPT and release-readiness runner prerequisites', () => 
 
 test('rejects shallow migration-evidence CI and sandboxed hosted WPT Chrome', () => {
   const input = validInput();
-  input.ciWorkflowSource = input.ciWorkflowSource.replace('git fetch --no-tags --depth=1 origin 7.x:7.x', '');
+  input.ciWorkflowSource = input.ciWorkflowSource.replace(
+    'source_commit="$(jq -r .sourceCommit packages/rxjs/test/ported/manifest.generated.json)"\n          git fetch --no-tags --depth=1 origin "+${source_commit}:refs/heads/7.x"',
+    ''
+  );
   input.wptRunnerSource = '';
 
   const errors = auditReleaseCoherence(input).join('\n');

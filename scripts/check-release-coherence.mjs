@@ -84,7 +84,10 @@ function auditReleaseMatrix(input, errors) {
     ['test:bundle-analysis', 'bundle-analysis tooling tests'],
     ['test:release:safari', 'SafariDriver contract tests'],
     ['test:workflows', 'active-workflow parsing and formatting'],
-    ['git fetch --no-tags --depth=1 origin 7.x:7.x', 'the RxJS 7 source ref required by migration-evidence freshness checks'],
+    [
+      'source_commit="$(jq -r .sourceCommit packages/rxjs/test/ported/manifest.generated.json)"\n          git fetch --no-tags --depth=1 origin "+${source_commit}:refs/heads/7.x"',
+      'the pinned RxJS 7 source ref required by migration-evidence freshness checks',
+    ],
     [
       'pnpm --filter @rxjs/observable-polyfill run build\n          pnpm --filter rxjs run build',
       'the clean-workspace release-package build before consumer tests',
