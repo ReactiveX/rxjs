@@ -5,6 +5,7 @@ import { asapScheduler as asap, range, of } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { concatMap, delay } from 'rxjs/operators';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {range} */
 describe('range', () => {
@@ -76,27 +77,30 @@ describe('range', () => {
     expect(results).to.deep.equal([12, 13, 14, 15]);
   });
 
-  it('should accept a scheduler', (done) => {
-    const expected = [12, 13, 14, 15];
-    sinon.spy(asap, 'schedule');
+  it(
+    'should accept a scheduler',
+    withDone((done) => {
+      const expected = [12, 13, 14, 15];
+      sinon.spy(asap, 'schedule');
 
-    const source = range(12, 4, asap);
+      const source = range(12, 4, asap);
 
-    source.subscribe({
-      next: function (x) {
-        expect(asap.schedule).have.been.called;
-        const exp = expected.shift();
-        expect(x).to.equal(exp);
-      },
-      error: function (x) {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        (<any>asap.schedule).restore();
-        done();
-      },
-    });
-  });
+      source.subscribe({
+        next: function (x) {
+          expect(asap.schedule).have.been.called;
+          const exp = expected.shift();
+          expect(x).to.equal(exp);
+        },
+        error: function (x) {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          (<any>asap.schedule).restore();
+          done();
+        },
+      });
+    })
+  );
 
   it('should accept only one argument where count is argument and start is zero', () => {
     rxTestScheduler.run(({ expectObservable, time }) => {

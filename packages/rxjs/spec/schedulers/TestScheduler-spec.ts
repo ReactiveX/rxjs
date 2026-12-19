@@ -9,6 +9,7 @@ import { immediateProvider } from 'rxjs/internal/scheduler/immediateProvider';
 import { intervalProvider } from 'rxjs/internal/scheduler/intervalProvider';
 import { timeoutProvider } from 'rxjs/internal/scheduler/timeoutProvider';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {TestScheduler} */
 describe('TestScheduler', () => {
@@ -364,18 +365,21 @@ describe('TestScheduler', () => {
       expect(testScheduler['actions'].length).to.equal(0);
     });
 
-    it('should pass-through return values, e.g. Promises', (done) => {
-      const testScheduler = new TestScheduler(assertDeepEquals);
+    it(
+      'should pass-through return values, e.g. Promises',
+      withDone((done) => {
+        const testScheduler = new TestScheduler(assertDeepEquals);
 
-      testScheduler
-        .run(() => {
-          return Promise.resolve('foo');
-        })
-        .then((value) => {
-          expect(value).to.equal('foo');
-          done();
-        });
-    });
+        testScheduler
+          .run(() => {
+            return Promise.resolve('foo');
+          })
+          .then((value) => {
+            expect(value).to.equal('foo');
+            done();
+          });
+      })
+    );
 
     it('should restore changes upon thrown errors', () => {
       const testScheduler = new TestScheduler(assertDeepEquals);

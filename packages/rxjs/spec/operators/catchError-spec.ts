@@ -6,6 +6,7 @@ import { createObservableInputs } from '../helpers/test-helper';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
 import { asInteropObservable } from '../helpers/interop-helper';
+import { withDone } from '../helpers/withDone';
 
 /** @test {catch} */
 describe('catchError operator', () => {
@@ -342,17 +343,38 @@ describe('catchError operator', () => {
     });
   });
 
-  it('should pass the error as the first argument', (done) => {
-    throwError(() => 'bad')
-      .pipe(
-        catchError((err: any) => {
-          expect(err).to.equal('bad');
-          return EMPTY;
-        })
-      )
-      .subscribe({
-        next: () => {
-          //noop
+  it(
+    'should pass the error as the first argument',
+    withDone((done) => {
+      throwError(() => 'bad')
+        .pipe(
+          catchError((err: any) => {
+            expect(err).to.equal('bad');
+            return EMPTY;
+          })
+        )
+        .subscribe({
+          next: () => {
+            //noop
+          },
+          error: (err: any) => {
+            done(new Error('should not be called'));
+          },
+          complete: () => {
+            done();
+          },
+        });
+    })
+  );
+
+  it(
+    'should accept selector returns any ObservableInput',
+    withDone((done) => {
+      const input$ = createObservableInputs(42);
+
+      input$.pipe(mergeMap((input) => throwError(() => 'bad').pipe(catchError((err) => input)))).subscribe({
+        next: (x) => {
+          expect(x).to.be.equal(42);
         },
         error: (err: any) => {
           done(new Error('should not be called'));
@@ -361,23 +383,8 @@ describe('catchError operator', () => {
           done();
         },
       });
-  });
-
-  it('should accept selector returns any ObservableInput', (done) => {
-    const input$ = createObservableInputs(42);
-
-    input$.pipe(mergeMap((input) => throwError(() => 'bad').pipe(catchError((err) => input)))).subscribe({
-      next: (x) => {
-        expect(x).to.be.equal(42);
-      },
-      error: (err: any) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        done();
-      },
-    });
-  });
+    })
+  );
 
   it('should catch errors throw from within the constructor', () => {
     // See https://github.com/ReactiveX/rxjs/issues/3740
@@ -394,7 +401,7 @@ describe('catchError operator', () => {
     });
   });
 
-  context('fromPromise', () => {
+  describe('fromPromise', () => {
     type SetTimeout = (callback: (...args: any[]) => void, ms: number, ...args: any[]) => NodeJS.Timer;
 
     let trueSetTimeout: SetTimeout;
@@ -411,54 +418,60 @@ describe('catchError operator', () => {
       sandbox.restore();
     });
 
-    it('should chain a throw from a promise using Observable.throw', (done) => {
-      const subscribeSpy = sinon.spy();
-      const errorSpy = sinon.spy();
-      const thrownError = new Error('BROKEN THROW');
-      const testError = new Error('BROKEN PROMISE');
-      from(Promise.reject(testError))
-        .pipe(catchError((err) => throwError(() => thrownError)))
-        .subscribe({ next: subscribeSpy, error: errorSpy });
+    it(
+      'should chain a throw from a promise using Observable.throw',
+      withDone((done) => {
+        const subscribeSpy = sinon.spy();
+        const errorSpy = sinon.spy();
+        const thrownError = new Error('BROKEN THROW');
+        const testError = new Error('BROKEN PROMISE');
+        from(Promise.reject(testError))
+          .pipe(catchError((err) => throwError(() => thrownError)))
+          .subscribe({ next: subscribeSpy, error: errorSpy });
 
-      trueSetTimeout(() => {
-        try {
-          timers.tick(1);
-        } catch (e) {
-          return done(new Error('This should not have thrown an error'));
-        }
-        expect(subscribeSpy).not.to.be.called;
-        expect(errorSpy).to.have.been.called;
-        expect(errorSpy).to.have.been.calledWith(thrownError);
-        done();
-      }, 0);
-    });
+        trueSetTimeout(() => {
+          try {
+            timers.tick(1);
+          } catch (e) {
+            return done(new Error('This should not have thrown an error'));
+          }
+          expect(subscribeSpy).not.to.be.called;
+          expect(errorSpy).to.have.been.called;
+          expect(errorSpy).to.have.been.calledWith(thrownError);
+          done();
+        }, 0);
+      })
+    );
   });
 
   // TODO(v8): see https://github.com/ReactiveX/rxjs/issues/5115
   // The re-implementation in version 8 should fix the problem in the
   // referenced issue. Closed subscribers should remain closed.
 
-  it('Properly handle async handled result if source is synchronous', (done) => {
-    const source = new Observable<string>((observer) => {
-      observer.error(new Error('kaboom!'));
-      observer.complete();
-    });
+  it(
+    'Properly handle async handled result if source is synchronous',
+    withDone((done) => {
+      const source = new Observable<string>((observer) => {
+        observer.error(new Error('kaboom!'));
+        observer.complete();
+      });
 
-    const sourceWithDelay = new Observable<string>((observer) => {
-      observer.next('delayed');
-      observer.complete();
-    }).pipe(delay(0));
+      const sourceWithDelay = new Observable<string>((observer) => {
+        observer.next('delayed');
+        observer.complete();
+      }).pipe(delay(0));
 
-    const values: string[] = [];
-    source.pipe(catchError((err) => sourceWithDelay)).subscribe({
-      next: (value) => values.push(value),
-      error: (err) => done(err),
-      complete: () => {
-        expect(values).to.deep.equal(['delayed']);
-        done();
-      },
-    });
-  });
+      const values: string[] = [];
+      source.pipe(catchError((err) => sourceWithDelay)).subscribe({
+        next: (value) => values.push(value),
+        error: (err) => done(err),
+        complete: () => {
+          expect(values).to.deep.equal(['delayed']);
+          done();
+        },
+      });
+    })
+  );
 
   it('should stop listening to a synchronous observable when unsubscribed', () => {
     const sideEffects: number[] = [];

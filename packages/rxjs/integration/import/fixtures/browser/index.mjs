@@ -7,15 +7,18 @@ const __dirname = dirname(__filename);
 
 async function main() {
   console.log('Starting puppeteer...');
+  let browser;
   const timeout = setTimeout(() => {
     console.error('Operation timed out.');
-    browser.close();
+    browser?.close();
     process.exit(1);
-  }, 10000);
+  }, 30000);
 
-  const browser = await puppeteer.launch({
-    args: ['--allow-file-access-from-files'],
-    // headless: false,
+  browser = await puppeteer.launch({
+    // --no-sandbox: Ubuntu 24.04 runners block the unprivileged user namespaces Chrome's sandbox needs.
+    args: ['--allow-file-access-from-files', '--no-sandbox'],
+    // Lets a pre-installed Chrome be used where puppeteer can't download one.
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
   });
 
   const page = await browser.newPage();

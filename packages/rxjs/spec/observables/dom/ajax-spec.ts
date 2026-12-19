@@ -1,11 +1,12 @@
 /** @prettier */
 import { expect } from 'chai';
 import * as sinon from 'sinon';
-import type { AjaxConfig, AjaxResponse} from 'rxjs/ajax';
+import type { AjaxConfig, AjaxResponse } from 'rxjs/ajax';
 import { ajax, AjaxError, AjaxTimeoutError } from 'rxjs/ajax';
 import { TestScheduler } from 'rxjs/testing';
 import { noop } from 'rxjs';
 import * as nodeFormData from 'form-data';
+import { withDone } from '../../helpers/withDone';
 
 const root: any = (typeof globalThis !== 'undefined' && globalThis) || (typeof self !== 'undefined' && self) || global;
 
@@ -274,33 +275,36 @@ describe('ajax', () => {
     expect(error).to.be.an('error', 'wokka wokka');
   });
 
-  it('should error if send request throws', (done) => {
-    const expected = new Error('xhr send failure');
+  it(
+    'should error if send request throws',
+    withDone((done) => {
+      const expected = new Error('xhr send failure');
 
-    ajax({
-      url: '/flibbertyJibbet',
-      responseType: 'text',
-      method: '',
-      createXHR: () => {
-        const ret = new MockXMLHttpRequest();
-        ret.send = () => {
-          throw expected;
-        };
-        return ret as any;
-      },
-    }).subscribe({
-      next: () => {
-        done(new Error('should not be called'));
-      },
-      error: (e: Error) => {
-        expect(e).to.be.equal(expected);
-        done();
-      },
-      complete: () => {
-        done(new Error('should not be called'));
-      },
-    });
-  });
+      ajax({
+        url: '/flibbertyJibbet',
+        responseType: 'text',
+        method: '',
+        createXHR: () => {
+          const ret = new MockXMLHttpRequest();
+          ret.send = () => {
+            throw expected;
+          };
+          return ret as any;
+        },
+      }).subscribe({
+        next: () => {
+          done(new Error('should not be called'));
+        },
+        error: (e: Error) => {
+          expect(e).to.be.equal(expected);
+          done();
+        },
+        complete: () => {
+          done(new Error('should not be called'));
+        },
+      });
+    })
+  );
 
   it('should succeed on 200', () => {
     const expected = { foo: 'bar' };
@@ -642,36 +646,39 @@ describe('ajax', () => {
       expect(MockXMLHttpRequest.mostRecent.data).to.equal('{"hello":"world"}');
     });
 
-    it('should error if send request throws', (done) => {
-      const expected = new Error('xhr send failure');
+    it(
+      'should error if send request throws',
+      withDone((done) => {
+        const expected = new Error('xhr send failure');
 
-      const obj: AjaxConfig = {
-        url: '/flibbertyJibbet',
-        responseType: 'text',
-        method: '',
-        body: 'foobar',
-        createXHR: () => {
-          const ret = new MockXMLHttpRequest();
-          ret.send = () => {
-            throw expected;
-          };
-          return ret as any;
-        },
-      };
+        const obj: AjaxConfig = {
+          url: '/flibbertyJibbet',
+          responseType: 'text',
+          method: '',
+          body: 'foobar',
+          createXHR: () => {
+            const ret = new MockXMLHttpRequest();
+            ret.send = () => {
+              throw expected;
+            };
+            return ret as any;
+          },
+        };
 
-      ajax(obj).subscribe({
-        next: () => {
-          done(new Error('should not be called'));
-        },
-        error: (e: Error) => {
-          expect(e).to.be.equal(expected);
-          done();
-        },
-        complete: () => {
-          done(new Error('should not be called'));
-        },
-      });
-    });
+        ajax(obj).subscribe({
+          next: () => {
+            done(new Error('should not be called'));
+          },
+          error: (e: Error) => {
+            expect(e).to.be.equal(expected);
+            done();
+          },
+          complete: () => {
+            done(new Error('should not be called'));
+          },
+        });
+      })
+    );
   });
 
   describe('ajax.get', () => {

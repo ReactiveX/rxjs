@@ -1,10 +1,11 @@
 import { expect } from 'chai';
 import * as sinon from 'sinon';
 import { from } from 'rxjs';
+import { withDone } from '../helpers/withDone';
 
 /** @test {fromPromise} */
 describe('from (fromPromise)', () => {
-  it('should emit one value from a resolved promise', (done) => {
+  it('should emit one value from a resolved promise', withDone((done) => {
     const promise = Promise.resolve(42);
     from(promise)
       .subscribe(
@@ -13,9 +14,9 @@ describe('from (fromPromise)', () => {
         }, complete: () => {
           done();
         } });
-  });
+  }));
 
-  it('should raise error from a rejected promise', (done) => {
+  it('should raise error from a rejected promise', withDone((done) => {
     const promise = Promise.reject('bad');
     from(promise)
       .subscribe({ next: (x) => {
@@ -26,9 +27,9 @@ describe('from (fromPromise)', () => {
         }, complete: () => {
          done(new Error('should not be called'));
        } });
-  });
+  }));
 
-  it('should share the underlying promise with multiple subscribers', (done) => {
+  it('should share the underlying promise with multiple subscribers', withDone((done) => {
     const promise = Promise.resolve(42);
     const observable = from(promise);
 
@@ -46,9 +47,9 @@ describe('from (fromPromise)', () => {
             done();
           } });
     });
-  });
+  }));
 
-  it('should accept already-resolved Promise', (done) => {
+  it('should accept already-resolved Promise', withDone((done) => {
     const promise = Promise.resolve(42);
     promise.then((x) => {
       expect(x).to.equal(42);
@@ -62,9 +63,9 @@ describe('from (fromPromise)', () => {
     }, () => {
       done(new Error('should not be called'));
     });
-  });
+  }));
 
-  it('should accept PromiseLike object for interoperability', (done) => {
+  it('should accept PromiseLike object for interoperability', withDone((done) => {
     class CustomPromise<T> implements PromiseLike<T> {
       constructor(private promise: PromiseLike<T>) {
       }
@@ -82,9 +83,9 @@ describe('from (fromPromise)', () => {
         }, complete: () => {
           done();
         } });
-  });
+  }));
 
-  it('should not emit, throw or complete if immediately unsubscribed', (done) => {
+  it('should not emit, throw or complete if immediately unsubscribed', withDone((done) => {
     const nextSpy = sinon.spy();
     const throwSpy = sinon.spy();
     const completeSpy = sinon.spy();
@@ -99,5 +100,5 @@ describe('from (fromPromise)', () => {
       expect(completeSpy).not.have.been.called;
       done();
     });
-  });
+  }));
 });

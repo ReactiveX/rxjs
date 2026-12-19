@@ -1,5 +1,4 @@
 const path = require('path');
-const fs = require('fs');
 const { spawn } = require('child_process');
 const projectRoot = process.cwd();
 const rxjsRoot = path.join(__dirname, '../../');
@@ -32,7 +31,8 @@ function execAsync(cmd, cwd = '.') {
 
     // Split the cmd into base command and arguments for spawn
     const [command, ...args] = cmd.split(' ');
-    const child = spawn(command, args, { cwd, shell: true });
+    // Never let one fixture hang the whole run (e.g. a stuck browser download).
+    const child = spawn(command, args, { cwd, shell: true, timeout: 5 * 60 * 1000, killSignal: 'SIGKILL' });
 
     // Stream child process stdout to the console
     child.stdout.on('data', (data) => {
@@ -62,7 +62,7 @@ async function main() {
   try {
     console.log('Building and packaging @rxjs/observable...');
     try {
-      await execAsync('yarn build && npm pack', rxjsObservableRoot);
+      await execAsync('pnpm run build && pnpm pack', rxjsObservableRoot);
     } catch (err) {
       console.error('❌ Failed to build and package @rxjs/observable!');
       console.error(err);
@@ -70,7 +70,7 @@ async function main() {
     }
     console.log('Building and packaging RxJS...');
     try {
-      await execAsync('yarn build && npm pack', rxjsRoot);
+      await execAsync('pnpm run build && pnpm pack', rxjsRoot);
     } catch (err) {
       console.error('❌ Failed to build and package RxJS!');
       console.error(err);
@@ -88,11 +88,9 @@ async function main() {
         console.log('\n');
         console.log(`Running ${fixtureName}...`);
 
-        console.log('Setting custom dependency resolution for local @rxjs/observable...');
-        addYarnResolution(fixturePath, '@rxjs/observable', `file:${path.relative(fixturePath, rxjsObservableTgzPath)}`);
-
-        await execAsync(`yarn install && yarn add ${tgzPath}`, fixturePath);
-        await execAsync('yarn test', fixturePath);
+        // Install both local tarballs together so the unpublished @rxjs/observable resolves locally.
+        await execAsync(`npm install --no-save --no-package-lock ${rxjsObservableTgzPath} ${tgzPath}`, fixturePath);
+        await execAsync('npm test', fixturePath);
         console.log(`✅ ${fixtureName} import test passed!`);
       } catch (err) {
         console.error(`❌ ${fixtureName} import test failed!`);
@@ -102,9 +100,7 @@ async function main() {
         failedFixtures.push(fixtureName);
       } finally {
         try {
-          await execAsync('yarn remove rxjs', fixturePath);
-          await execAsync('rm -rf ./node_modules ./package-lock.json ./yarn.lock', fixturePath);
-          removeYarnResolution(fixturePath, '@rxjs/observable');
+          await execAsync('rm -rf ./node_modules ./package-lock.json', fixturePath);
         } catch (err) {
           console.warn('fixtured not cleaned up', err);
         }
@@ -122,21 +118,3 @@ async function main() {
 }
 
 main();
-
-function addYarnResolution(fixturePath, name, version) {
-  const fixturePackageJson = fs.readFileSync(path.join(fixturePath, 'package.json'));
-  const fixturePackageJsonObj = JSON.parse(fixturePackageJson);
-  fixturePackageJsonObj.resolutions = fixturePackageJsonObj.resolutions || {};
-  fixturePackageJsonObj.resolutions[name] = version;
-  fs.writeFileSync(path.join(fixturePath, 'package.json'), JSON.stringify(fixturePackageJsonObj, null, 2));
-}
-
-function removeYarnResolution(fixturePath, name) {
-  const fixturePackageJson = fs.readFileSync(path.join(fixturePath, 'package.json'));
-  const fixturePackageJsonObj = JSON.parse(fixturePackageJson);
-  delete fixturePackageJsonObj.resolutions[name];
-  if (!Object.keys(fixturePackageJsonObj.resolutions).length) {
-    delete fixturePackageJsonObj.resolutions;
-  }
-  fs.writeFileSync(path.join(fixturePath, 'package.json'), JSON.stringify(fixturePackageJsonObj, null, 2) + '\n');
-}

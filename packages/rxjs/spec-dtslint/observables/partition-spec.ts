@@ -10,7 +10,8 @@ it('should support a user-defined type guard', () => {
 });
 
 it('should support exclusion based on the user-defined type guard', () => {
-  const o = partition(from([1, 2] as const), (value: number): value is 1 => value === 1); // $ExpectType [Observable<1>, Observable<2>]
+  // TypeScript 6 infers `T` from the predicate's parameter (`number`), so annotate it with the source type to exclude.
+  const o = partition(from([1, 2] as const), (value: 1 | 2): value is 1 => value === 1); // $ExpectType [Observable<1>, Observable<2>]
 });
 
 it('should enforce predicate', () => {

@@ -742,11 +742,18 @@ describe('webSocket', () => {
     });
 
     it('should handle constructor errors if no WebSocketCtor', () => {
-      expect(() => {
-        const subject = webSocket<string>(<any>{
-          url: 'ws://mysocket',
-        });
-      }).to.throw('no WebSocket constructor can be found');
+      // Node 22+ ships a global WebSocket, so hide it to exercise the missing-constructor path.
+      const originalWebSocket = (globalThis as any).WebSocket;
+      (globalThis as any).WebSocket = undefined;
+      try {
+        expect(() => {
+          const subject = webSocket<string>(<any>{
+            url: 'ws://mysocket',
+          });
+        }).to.throw('no WebSocket constructor can be found');
+      } finally {
+        (globalThis as any).WebSocket = originalWebSocket;
+      }
     });
   });
 });

@@ -4,6 +4,7 @@ import * as sinon from 'sinon';
 import { bindCallback } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {bindCallback} */
 describe('bindCallback', () => {
@@ -101,29 +102,32 @@ describe('bindCallback', () => {
       expect(results).to.deep.equal([5, 'done']);
     });
 
-    it('should not emit, throw or complete if immediately unsubscribed', (done) => {
-      const nextSpy = sinon.spy();
-      const throwSpy = sinon.spy();
-      const completeSpy = sinon.spy();
-      let timeout: ReturnType<typeof setTimeout>;
-      function callback(datum: number, cb: (v: unknown) => void) {
-        // Need to cb async in order for the unsub to trigger
-        timeout = setTimeout(() => {
-          cb(datum);
-        }, 0);
-      }
-      const subscription = bindCallback(callback)(42).subscribe({ next: nextSpy, error: throwSpy, complete: completeSpy });
-      subscription.unsubscribe();
+    it(
+      'should not emit, throw or complete if immediately unsubscribed',
+      withDone((done) => {
+        const nextSpy = sinon.spy();
+        const throwSpy = sinon.spy();
+        const completeSpy = sinon.spy();
+        let timeout: ReturnType<typeof setTimeout>;
+        function callback(datum: number, cb: (v: unknown) => void) {
+          // Need to cb async in order for the unsub to trigger
+          timeout = setTimeout(() => {
+            cb(datum);
+          }, 0);
+        }
+        const subscription = bindCallback(callback)(42).subscribe({ next: nextSpy, error: throwSpy, complete: completeSpy });
+        subscription.unsubscribe();
 
-      setTimeout(() => {
-        expect(nextSpy).not.have.been.called;
-        expect(throwSpy).not.have.been.called;
-        expect(completeSpy).not.have.been.called;
+        setTimeout(() => {
+          expect(nextSpy).not.have.been.called;
+          expect(throwSpy).not.have.been.called;
+          expect(completeSpy).not.have.been.called;
 
-        clearTimeout(timeout);
-        done();
-      });
-    });
+          clearTimeout(timeout);
+          done();
+        });
+      })
+    );
 
     it('should create a separate internal subject for each call', () => {
       function callback(datum: number, cb: (result: number) => void) {

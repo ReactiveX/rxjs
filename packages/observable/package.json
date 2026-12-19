@@ -15,7 +15,7 @@
   "type": "module",
   "scripts": {
     "build": "tshy",
-    "lint": "eslint ./src",
+    "lint": "eslint src",
     "test": "vitest --run",
     "test:watch": "vitest"
   },
@@ -49,22 +49,26 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "browser": {
-        "types": "./dist/browser/index.d.ts",
-        "default": "./dist/browser/index.js"
-      },
-      "webpack": {
-        "types": "./dist/webpack/index.d.ts",
-        "default": "./dist/webpack/index.js"
-      },
       "import": {
+        "browser": {
+          "types": "./dist/esm/browser/index.d.ts",
+          "default": "./dist/esm/browser/index.js"
+        },
         "types": "./dist/esm/index.d.ts",
         "default": "./dist/esm/index.js"
       },
       "require": {
+        "webpack": {
+          "types": "./dist/commonjs/webpack/index.d.ts",
+          "default": "./dist/commonjs/webpack/index.js"
+        },
         "types": "./dist/commonjs/index.d.ts",
         "default": "./dist/commonjs/index.js"
       }
     }
-  }
+  },
+  "devDependencies": {
+    "tshy": "4.1.4"
+  },
+  "module": "./dist/esm/index.js"
 }

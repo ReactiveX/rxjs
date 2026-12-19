@@ -3,6 +3,7 @@ import { filter, tap, map, mergeMap, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { of, Observable, from } from 'rxjs';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {filter} */
 describe('filter', () => {
@@ -323,26 +324,29 @@ describe('filter', () => {
     });
   });
 
-  it('should send errors down the error path', (done) => {
-    of(42)
-      .pipe(
-        filter((x: number, index: number): boolean => {
-          throw 'bad';
-        })
-      )
-      .subscribe({
-        next: (x: number) => {
-          done(new Error('should not be called'));
-        },
-        error: (err: any) => {
-          expect(err).to.equal('bad');
-          done();
-        },
-        complete: () => {
-          done(new Error('should not be called'));
-        },
-      });
-  });
+  it(
+    'should send errors down the error path',
+    withDone((done) => {
+      of(42)
+        .pipe(
+          filter((x: number, index: number): boolean => {
+            throw 'bad';
+          })
+        )
+        .subscribe({
+          next: (x: number) => {
+            done(new Error('should not be called'));
+          },
+          error: (err: any) => {
+            expect(err).to.equal('bad');
+            done();
+          },
+          complete: () => {
+            done(new Error('should not be called'));
+          },
+        });
+    })
+  );
 
   it('should not break unsubscription chain when unsubscribed explicitly', () => {
     testScheduler.run(({ hot, expectObservable, expectSubscriptions }) => {

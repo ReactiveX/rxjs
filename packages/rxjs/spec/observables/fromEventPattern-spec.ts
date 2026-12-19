@@ -6,6 +6,7 @@ import { fromEventPattern, noop, NEVER, timer } from 'rxjs';
 import { mapTo, take, concatWith } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {fromEventPattern} */
 describe('fromEventPattern', () => {
@@ -66,86 +67,95 @@ describe('fromEventPattern', () => {
     expect(call).calledWith(sinon.match.any, expected);
   });
 
-  it('should send errors in addHandler down the error path', (done) => {
-    fromEventPattern((h: any) => {
-      throw 'bad';
-    }, noop).subscribe({
-      next: () => done(new Error('should not be called')),
-      error: (err: any) => {
-        expect(err).to.equal('bad');
-        done();
-      },
-      complete: () => done(new Error('should not be called')),
-    });
-  });
-
-  it('should accept a selector that maps outgoing values', (done) => {
-    let target: any;
-    const trigger = function (...args: any[]) {
-      if (target) {
-        // eslint-disable-next-line prefer-spread
-        target.apply(null, args);
-      }
-    };
-
-    const addHandler = (handler: any) => {
-      target = handler;
-    };
-    const removeHandler = (handler: any) => {
-      target = null;
-    };
-    const selector = (a: any, b: any) => {
-      return a + b + '!';
-    };
-
-    fromEventPattern(addHandler, removeHandler, selector)
-      .pipe(take(1))
-      .subscribe({
-        next: (x: any) => {
-          expect(x).to.equal('testme!');
-        },
+  it(
+    'should send errors in addHandler down the error path',
+    withDone((done) => {
+      fromEventPattern((h: any) => {
+        throw 'bad';
+      }, noop).subscribe({
+        next: () => done(new Error('should not be called')),
         error: (err: any) => {
+          expect(err).to.equal('bad');
+          done();
+        },
+        complete: () => done(new Error('should not be called')),
+      });
+    })
+  );
+
+  it(
+    'should accept a selector that maps outgoing values',
+    withDone((done) => {
+      let target: any;
+      const trigger = function (...args: any[]) {
+        if (target) {
+          // eslint-disable-next-line prefer-spread
+          target.apply(null, args);
+        }
+      };
+
+      const addHandler = (handler: any) => {
+        target = handler;
+      };
+      const removeHandler = (handler: any) => {
+        target = null;
+      };
+      const selector = (a: any, b: any) => {
+        return a + b + '!';
+      };
+
+      fromEventPattern(addHandler, removeHandler, selector)
+        .pipe(take(1))
+        .subscribe({
+          next: (x: any) => {
+            expect(x).to.equal('testme!');
+          },
+          error: (err: any) => {
+            done(new Error('should not be called'));
+          },
+          complete: () => {
+            done();
+          },
+        });
+
+      trigger('test', 'me');
+    })
+  );
+
+  it(
+    'should send errors in the selector down the error path',
+    withDone((done) => {
+      let target: any;
+      const trigger = (value: any) => {
+        if (target) {
+          target(value);
+        }
+      };
+
+      const addHandler = (handler: any) => {
+        target = handler;
+      };
+      const removeHandler = (handler: any) => {
+        target = null;
+      };
+      const selector = (x: any) => {
+        throw 'bad';
+      };
+
+      fromEventPattern(addHandler, removeHandler, selector).subscribe({
+        next: (x: any) => {
           done(new Error('should not be called'));
         },
-        complete: () => {
+        error: (err: any) => {
+          expect(err).to.equal('bad');
           done();
+        },
+        complete: () => {
+          done(new Error('should not be called'));
         },
       });
 
-    trigger('test', 'me');
-  });
-
-  it('should send errors in the selector down the error path', (done) => {
-    let target: any;
-    const trigger = (value: any) => {
-      if (target) {
-        target(value);
-      }
-    };
-
-    const addHandler = (handler: any) => {
-      target = handler;
-    };
-    const removeHandler = (handler: any) => {
-      target = null;
-    };
-    const selector = (x: any) => {
-      throw 'bad';
-    };
-
-    fromEventPattern(addHandler, removeHandler, selector).subscribe({
-      next: (x: any) => {
-        done(new Error('should not be called'));
-      },
-      error: (err: any) => {
-        expect(err).to.equal('bad');
-        done();
-      },
-      complete: () => {
-        done(new Error('should not be called'));
-      },
-    });
-
-    trigger('test');
-  });
+      trigger('test');
+    })
+  );
 });

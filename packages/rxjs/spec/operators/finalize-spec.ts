@@ -4,76 +4,92 @@ import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
 import { of, timer, interval, NEVER, Observable, noop } from 'rxjs';
 import { asInteropObservable } from '../helpers/interop-helper';
+import { withDone } from '../helpers/withDone';
 
 /** @test {finalize} */
 describe('finalize', () => {
-  it('should call finalize after complete', (done) => {
-    let completed = false;
-    of(1, 2, 3)
-      .pipe(
-        finalize(() => {
-          expect(completed).to.be.true;
+  it(
+    'should call finalize after complete',
+    withDone((done) => {
+      let completed = false;
+      of(1, 2, 3)
+        .pipe(
+          finalize(() => {
+            expect(completed).to.be.true;
+            done();
+          })
+        )
+        .subscribe({
+          complete: () => {
+            completed = true;
+          },
+        });
+    })
+  );
+
+  it(
+    'should call finalize after error',
+    withDone((done) => {
+      let thrown = false;
+      of(1, 2, 3)
+        .pipe(
+          map(function (x) {
+            if (x === 3) {
+              throw x;
+            }
+            return x;
+          }),
+          finalize(() => {
+            expect(thrown).to.be.true;
+            done();
+          })
+        )
+        .subscribe({
+          error: () => {
+            thrown = true;
+          },
+        });
+    })
+  );
+
+  it(
+    'should call finalize upon disposal',
+    withDone((done) => {
+      let disposed = false;
+      const subscription = timer(100)
+        .pipe(
+          finalize(() => {
+            expect(disposed).to.be.true;
+            done();
+          })
+        )
+        .subscribe();
+      disposed = true;
+      subscription.unsubscribe();
+    })
+  );
+
+  it(
+    'should call finalize when synchronously subscribing to and unsubscribing from a shared Observable',
+    withDone((done) => {
+      interval(50).pipe(finalize(done), share()).subscribe().unsubscribe();
+    })
+  );
+
+  it(
+    'should call two finalize instances in succession on a shared Observable',
+    withDone((done) => {
+      let invoked = 0;
+      function checkFinally() {
+        invoked += 1;
+        if (invoked === 2) {
           done();
-        })
-      )
-      .subscribe({
-        complete: () => {
-          completed = true;
-        },
-      });
-  });
-
-  it('should call finalize after error', (done) => {
-    let thrown = false;
-    of(1, 2, 3)
-      .pipe(
-        map(function (x) {
-          if (x === 3) {
-            throw x;
-          }
-          return x;
-        }),
-        finalize(() => {
-          expect(thrown).to.be.true;
-          done();
-        })
-      )
-      .subscribe({
-        error: () => {
-          thrown = true;
-        },
-      });
-  });
-
-  it('should call finalize upon disposal', (done) => {
-    let disposed = false;
-    const subscription = timer(100)
-      .pipe(
-        finalize(() => {
-          expect(disposed).to.be.true;
-          done();
-        })
-      )
-      .subscribe();
-    disposed = true;
-    subscription.unsubscribe();
-  });
-
-  it('should call finalize when synchronously subscribing to and unsubscribing from a shared Observable', (done) => {
-    interval(50).pipe(finalize(done), share()).subscribe().unsubscribe();
-  });
-
-  it('should call two finalize instances in succession on a shared Observable', (done) => {
-    let invoked = 0;
-    function checkFinally() {
-      invoked += 1;
-      if (invoked === 2) {
-        done();
+        }
       }
-    }
 
-    of(1, 2, 3).pipe(finalize(checkFinally), finalize(checkFinally), share()).subscribe();
-  });
+      of(1, 2, 3).pipe(finalize(checkFinally), finalize(checkFinally), share()).subscribe();
+    })
+  );
 
   it('should handle empty', () => {
     const testScheduler = new TestScheduler(observableMatcher);

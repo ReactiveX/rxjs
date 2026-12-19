@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import { Observable, UnsubscriptionError, Subscription, merge } from 'rxjs';
-import sinon = require('sinon');
+import { withDone } from './helpers/withDone';
+import * as sinon from 'sinon';
 
 /** @test {Subscription} */
 describe('Subscription', () => {
@@ -117,7 +118,7 @@ describe('Subscription', () => {
   });
 
   describe('unsubscribe()', () => {
-    it('should unsubscribe from all subscriptions, when some of them throw', (done) => {
+    it('should unsubscribe from all subscriptions, when some of them throw', withDone((done) => {
       const finalizers: number[] = [];
 
       const source1 = new Observable(() => {
@@ -148,9 +149,9 @@ describe('Subscription', () => {
         expect(finalizers).to.deep.equal([1, 2, 3]);
         done();
       });
-    });
+    }));
 
-    it('should unsubscribe from all subscriptions, when adding a bad custom subscription to a subscription', (done) => {
+    it('should unsubscribe from all subscriptions, when adding a bad custom subscription to a subscription', withDone((done) => {
       const finalizers: number[] = [];
 
       const sub = new Subscription();
@@ -188,7 +189,7 @@ describe('Subscription', () => {
         expect(finalizers).to.deep.equal([1, 2, 3]);
         done();
       });
-    });
+    }));
 
     it('should have idempotent unsubscription', () => {
       let count = 0;

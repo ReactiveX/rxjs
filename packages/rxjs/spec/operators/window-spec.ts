@@ -1,9 +1,10 @@
 import { window, mergeMap, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
-import type { Observable} from 'rxjs';
+import type { Observable } from 'rxjs';
 import { EMPTY, of, interval } from 'rxjs';
 import { observableMatcher } from '../helpers/observableMatcher';
 import { expect } from 'chai';
+import { withDone } from '../helpers/withDone';
 
 /** @test {window} */
 describe('window', () => {
@@ -283,42 +284,53 @@ describe('window', () => {
     });
   });
 
-  it('should window when Promise resolves', (done) => {
-    const e1 = interval(3).pipe(take(5));
-    let pos = 0;
-    const result: number[][] = [[], []];
-    const expected = [
-      [0, 1],
-      [2, 3, 4],
-    ];
+  it(
+    'should window when Promise resolves',
+    withDone((done) => {
+      // Values arrive at 20, 40, 60, 80 and 100ms; the promise resolves halfway between the 2nd and 3rd.
+      const e1 = interval(20).pipe(take(5));
+      let pos = 0;
+      const result: number[][] = [[], []];
+      const expected = [
+        [0, 1],
+        [2, 3, 4],
+      ];
 
-    e1.pipe(window(new Promise<void>((resolve) => setTimeout(() => resolve(), 8)))).subscribe({
-      next: (x) => {
-        x.subscribe({
-          next: (v) => result[pos].push(v),
-          complete: () => pos++,
-        });
-      },
-      error: () => done(new Error('should not be called')),
-      complete: () => {
-        expect(result).to.deep.equal(expected);
-        done();
-      },
-    });
-  });
+      e1.pipe(window(new Promise<void>((resolve) => setTimeout(() => resolve(), 50)))).subscribe({
+        next: (x) => {
+          x.subscribe({
+            next: (v) => result[pos].push(v),
+            complete: () => pos++,
+          });
+        },
+        error: () => done(new Error('should not be called')),
+        complete: () => {
+          try {
+            expect(result).to.deep.equal(expected);
+            done();
+          } catch (err) {
+            done(err);
+          }
+        },
+      });
+    })
+  );
 
-  it('should raise error when Promise rejects', (done) => {
-    const e1 = interval(1).pipe(take(5));
-    const error = new Error('err');
+  it(
+    'should raise error when Promise rejects',
+    withDone((done) => {
+      const e1 = interval(1).pipe(take(5));
+      const error = new Error('err');
 
-    e1.pipe(window(Promise.reject(error))).subscribe({
-      error: (err) => {
-        expect(err).to.be.an('error');
-        done();
-      },
-      complete: () => {
-        done(new Error('should not be called'));
-      },
-    });
-  });
+      e1.pipe(window(Promise.reject(error))).subscribe({
+        error: (err) => {
+          expect(err).to.be.an('error');
+          done();
+        },
+        complete: () => {
+          done(new Error('should not be called'));
+        },
+      });
+    })
+  );
 });

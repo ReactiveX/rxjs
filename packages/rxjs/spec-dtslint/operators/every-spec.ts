@@ -46,12 +46,8 @@ it('should handle the Boolean constructor', () => {
   const e = of(0, 1, 0).pipe(every(Boolean)); // $ExpectType Observable<boolean>
 })
 
-it('should support this', () => {
-  const thisArg = { limit: 5 };
-  const a = of(1, 2, 3).pipe(every(function (val) {
-    const limit = this.limit; // $ExpectType number
-    return val < limit;
-  }, thisArg));
+it('should not support thisArg', () => {
+  const a = of(1, 2, 3).pipe(every((val) => val < 5, { limit: 5 })); // $ExpectError
 });
 
 it('should deprecate thisArg usage', () => {

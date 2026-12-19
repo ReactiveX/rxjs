@@ -4,6 +4,7 @@ import { shareReplay, mergeMapTo, retry, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { Observable, Operator, Observer, of, from, defer, pipe, combineLatest, firstValueFrom, BehaviorSubject } from 'rxjs';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {shareReplay} */
 describe('shareReplay', () => {
@@ -345,23 +346,26 @@ describe('shareReplay', () => {
 
   const FinalizationRegistry = (global as any).FinalizationRegistry;
   if (FinalizationRegistry && global.gc) {
-    it('should not leak the subscriber for sync sources', (done) => {
-      let callback: (() => void) | undefined = () => {
-        /* noop */
-      };
+    it(
+      'should not leak the subscriber for sync sources',
+      withDone((done) => {
+        let callback: (() => void) | undefined = () => {
+          /* noop */
+        };
 
-      const registry = new FinalizationRegistry((value: any) => {
-        expect(value).to.equal('callback');
-        done();
-      });
-      registry.register(callback, 'callback');
+        const registry = new FinalizationRegistry((value: any) => {
+          expect(value).to.equal('callback');
+          done();
+        });
+        registry.register(callback, 'callback');
 
-      const shared = of(42).pipe(shareReplay(1));
-      shared.subscribe(callback);
+        const shared = of(42).pipe(shareReplay(1));
+        shared.subscribe(callback);
 
-      callback = undefined;
-      global.gc?.();
-    });
+        callback = undefined;
+        global.gc?.();
+      })
+    );
   } else {
     console.warn(`No support for FinalizationRegistry in Node ${process.version}`);
   }

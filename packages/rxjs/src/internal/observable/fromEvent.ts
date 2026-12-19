@@ -19,9 +19,9 @@ export type NodeEventHandler = (...args: any[]) => void;
 // such as React Native
 export interface NodeCompatibleEventEmitter {
   // this should probably be `void | unknown` eventually
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   addListener(eventName: string, handler: NodeEventHandler): void | {};
-  // eslint-disable-next-line @typescript-eslint/ban-types
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   removeListener(eventName: string, handler: NodeEventHandler): void | {};
 }
 

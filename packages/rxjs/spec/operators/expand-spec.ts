@@ -4,6 +4,7 @@ import { TestScheduler } from 'rxjs/testing';
 import type { Observer, InteropObservable } from 'rxjs';
 import { EMPTY, Observable, of, asapScheduler, asyncScheduler } from 'rxjs';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {expand} */
 describe('expand', () => {
@@ -357,80 +358,89 @@ describe('expand', () => {
     });
   });
 
-  it('should recursively flatten promises', (done) => {
-    const expected = [1, 2, 4, 8, 16];
-    of(1)
-      .pipe(
-        expand((x): any => {
-          if (x === 16) {
-            return EMPTY;
-          }
-          return Promise.resolve(x + x);
-        })
-      )
-      .subscribe({
-        next: (x) => {
-          expect(x).to.equal(expected.shift());
-        },
-        complete: () => {
-          expect(expected.length).to.equal(0);
-          done();
-        },
-      });
-  });
+  it(
+    'should recursively flatten promises',
+    withDone((done) => {
+      const expected = [1, 2, 4, 8, 16];
+      of(1)
+        .pipe(
+          expand((x): any => {
+            if (x === 16) {
+              return EMPTY;
+            }
+            return Promise.resolve(x + x);
+          })
+        )
+        .subscribe({
+          next: (x) => {
+            expect(x).to.equal(expected.shift());
+          },
+          complete: () => {
+            expect(expected.length).to.equal(0);
+            done();
+          },
+        });
+    })
+  );
 
-  it('should recursively flatten Arrays', (done) => {
-    const expected = [1, 2, 4, 8, 16];
-    of(1)
-      .pipe(
-        expand((x): any => {
-          if (x === 16) {
-            return EMPTY;
-          }
-          return [x + x];
-        })
-      )
-      .subscribe({
-        next: (x) => {
-          expect(x).to.equal(expected.shift());
-        },
-        complete: () => {
-          expect(expected.length).to.equal(0);
-          done();
-        },
-      });
-  });
+  it(
+    'should recursively flatten Arrays',
+    withDone((done) => {
+      const expected = [1, 2, 4, 8, 16];
+      of(1)
+        .pipe(
+          expand((x): any => {
+            if (x === 16) {
+              return EMPTY;
+            }
+            return [x + x];
+          })
+        )
+        .subscribe({
+          next: (x) => {
+            expect(x).to.equal(expected.shift());
+          },
+          complete: () => {
+            expect(expected.length).to.equal(0);
+            done();
+          },
+        });
+    })
+  );
 
-  it('should recursively flatten lowercase-o observables', (done) => {
-    const expected = [1, 2, 4, 8, 16];
-    const project = (x: number): InteropObservable<number> => {
-      if (x === 16) {
-        return EMPTY as any;
-      }
+  it(
+    'should recursively flatten lowercase-o observables',
+    withDone((done) => {
+      const expected = [1, 2, 4, 8, 16];
+      const project = (x: number): InteropObservable<number> => {
+        if (x === 16) {
+          return EMPTY as any;
+        }
 
-      return {
-        subscribe(observer: Observer<number>) {
-          observer.next(x + x);
-          observer.complete();
-        },
-        [Symbol.observable]() {
-          return this;
-        },
-      } as any;
-    };
+        return {
+          subscribe(observer: Observer<number>) {
+            observer.next(x + x);
+            observer.complete();
+          },
+          [Symbol.observable]() {
+            return this;
+          },
+        } as any;
+      };
 
-    of(1)
-      .pipe(expand(project))
-      .subscribe({
-        next: (x) => {
-          expect(x).to.equal(expected.shift());
-        },
-        complete: () => {
-          expect(expected.length).to.equal(0);
-          done();
-        },
-      });
-  });
+      of(1)
+        .pipe(expand(project))
+        .subscribe({
+          next: (x) => {
+            expect(x).to.equal(expected.shift());
+          },
+          complete: () => {
+            expect(expected.length).to.equal(0);
+            done();
+          },
+        });
+    })
+  );
 
   it('should work when passing undefined for the optional arguments', () => {
     testScheduler.run(({ cold, hot, expectObservable, expectSubscriptions }) => {

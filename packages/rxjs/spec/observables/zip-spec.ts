@@ -3,6 +3,7 @@ import { expect } from 'chai';
 import { queueScheduler as rxQueueScheduler, zip, from, scheduled } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 const queueScheduler = rxQueueScheduler;
 
@@ -28,17 +29,20 @@ describe('zip', () => {
     });
   });
 
-  it('should zip the provided observables', (done) => {
-    const expected = ['a1', 'b2', 'c3'];
-    let i = 0;
+  it(
+    'should zip the provided observables',
+    withDone((done) => {
+      const expected = ['a1', 'b2', 'c3'];
+      let i = 0;
 
-    zip(from(['a', 'b', 'c']), from([1, 2, 3]), (a: string, b: number) => a + b).subscribe({
-      next: (x: string) => {
-        expect(x).to.equal(expected[i++]);
-      },
-      complete: done,
-    });
-  });
+      zip(from(['a', 'b', 'c']), from([1, 2, 3]), (a: string, b: number) => a + b).subscribe({
+        next: (x: string) => {
+          expect(x).to.equal(expected[i++]);
+        },
+        complete: done,
+      });
+    })
+  );
 
   it('should end once one observable completes and its buffer is empty', () => {
     rxTestScheduler.run(({ hot, expectObservable, expectSubscriptions }) => {
@@ -590,23 +594,26 @@ describe('zip', () => {
     });
   });
 
-  it('should combine an immediately-scheduled source with an immediately-scheduled second', (done) => {
-    const a = scheduled([1, 2, 3], queueScheduler);
-    const b = scheduled([4, 5, 6, 7, 8], queueScheduler);
-    const r = [
-      [1, 4],
-      [2, 5],
-      [3, 6],
-    ];
-    let i = 0;
+  it(
+    'should combine an immediately-scheduled source with an immediately-scheduled second',
+    withDone((done) => {
+      const a = scheduled([1, 2, 3], queueScheduler);
+      const b = scheduled([4, 5, 6, 7, 8], queueScheduler);
+      const r = [
+        [1, 4],
+        [2, 5],
+        [3, 6],
+      ];
+      let i = 0;
 
-    zip(a, b).subscribe({
-      next: (vals: Array<number>) => {
-        expect(vals).to.deep.equal(r[i++]);
-      },
-      complete: done,
-    });
-  });
+      zip(a, b).subscribe({
+        next: (vals: Array<number>) => {
+          expect(vals).to.deep.equal(r[i++]);
+        },
+        complete: done,
+      });
+    })
+  );
 
   it('should be able to zip all iterables', () => {
     const results: any[] = [];

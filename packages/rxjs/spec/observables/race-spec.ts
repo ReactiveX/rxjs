@@ -4,6 +4,7 @@ import { mergeMap } from 'rxjs/operators';
 import { expect } from 'chai';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {race} */
 describe('race', () => {
@@ -243,14 +244,17 @@ describe('race', () => {
     });
   });
 
-  it('should support a single ObservableInput argument', (done) => {
-    const source = race(Promise.resolve(42));
-    source.subscribe({
-      next: (value) => {
-        expect(value).to.equal(42);
-      },
-      error: done,
-      complete: done,
-    });
-  });
+  it(
+    'should support a single ObservableInput argument',
+    withDone((done) => {
+      const source = race(Promise.resolve(42));
+      source.subscribe({
+        next: (value) => {
+          expect(value).to.equal(42);
+        },
+        error: done,
+        complete: done,
+      });
+    })
+  );
 });

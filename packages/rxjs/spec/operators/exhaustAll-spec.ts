@@ -3,6 +3,7 @@ import { exhaustAll, mergeMap, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { of, Observable } from 'rxjs';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {exhaustAll} */
 describe('exhaustAll', () => {
@@ -234,38 +235,44 @@ describe('exhaustAll', () => {
     });
   });
 
-  it('should handle an observable of promises', (done) => {
-    const expected = [1];
+  it(
+    'should handle an observable of promises',
+    withDone((done) => {
+      const expected = [1];
 
-    of(Promise.resolve(1), Promise.resolve(2), Promise.resolve(3))
-      .pipe(exhaustAll())
-      .subscribe({
-        next: (x) => {
-          expect(x).to.equal(expected.shift());
-        },
-        complete: () => {
-          expect(expected.length).to.equal(0);
-          done();
-        },
-      });
-  });
+      of(Promise.resolve(1), Promise.resolve(2), Promise.resolve(3))
+        .pipe(exhaustAll())
+        .subscribe({
+          next: (x) => {
+            expect(x).to.equal(expected.shift());
+          },
+          complete: () => {
+            expect(expected.length).to.equal(0);
+            done();
+          },
+        });
+    })
+  );
 
-  it('should handle an observable of promises, where one rejects', (done) => {
-    of(Promise.reject(2), Promise.resolve(1))
-      .pipe(exhaustAll())
-      .subscribe({
-        next: (x) => {
-          done(new Error('should not be called'));
-        },
-        error: (err) => {
-          expect(err).to.equal(2);
-          done();
-        },
-        complete: () => {
-          done(new Error('should not be called'));
-        },
-      });
-  });
+  it(
+    'should handle an observable of promises, where one rejects',
+    withDone((done) => {
+      of(Promise.reject(2), Promise.resolve(1))
+        .pipe(exhaustAll())
+        .subscribe({
+          next: (x) => {
+            done(new Error('should not be called'));
+          },
+          error: (err) => {
+            expect(err).to.equal(2);
+            done();
+          },
+          complete: () => {
+            done(new Error('should not be called'));
+          },
+        });
+    })
+  );
 
   it('should stop listening to a synchronous observable when unsubscribed', () => {
     const sideEffects: number[] = [];
@@ -287,16 +294,19 @@ describe('exhaustAll', () => {
     expect(sideEffects).to.deep.equal([0, 1, 2]);
   });
 
-  it('should handle synchronously completing inner observables', (done) => {
-    let i = 1;
-    of(of(1), of(2))
-      .pipe(exhaustAll())
-      .subscribe({
-        next: (v) => expect(v).to.equal(i++),
-        complete: () => {
-          expect(i).to.equal(3);
-          done();
-        },
-      });
-  });
+  it(
+    'should handle synchronously completing inner observables',
+    withDone((done) => {
+      let i = 1;
+      of(of(1), of(2))
+        .pipe(exhaustAll())
+        .subscribe({
+          next: (v) => expect(v).to.equal(i++),
+          complete: () => {
+            expect(i).to.equal(3);
+            done();
+          },
+        });
+    })
+  );
 });

@@ -3,6 +3,7 @@ import { of, from, Observable } from 'rxjs';
 import { concatMapTo, mergeMap, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {concatMapTo} */
 describe('concatMapTo', () => {
@@ -326,40 +327,46 @@ describe('concatMapTo', () => {
     });
   });
 
-  it('should map values to constant resolved promises and concatenate', (done) => {
-    const source = from([4, 3, 2, 1]);
+  it(
+    'should map values to constant resolved promises and concatenate',
+    withDone((done) => {
+      const source = from([4, 3, 2, 1]);
 
-    const results: number[] = [];
-    source.pipe(concatMapTo(from(Promise.resolve(42)))).subscribe({
-      next: (x) => {
-        results.push(x);
-      },
-      error: (err) => {
-        done(new Error('Subscriber error handler not supposed to be called.'));
-      },
-      complete: () => {
-        expect(results).to.deep.equal([42, 42, 42, 42]);
-        done();
-      },
-    });
-  });
+      const results: number[] = [];
+      source.pipe(concatMapTo(from(Promise.resolve(42)))).subscribe({
+        next: (x) => {
+          results.push(x);
+        },
+        error: (err) => {
+          done(new Error('Subscriber error handler not supposed to be called.'));
+        },
+        complete: () => {
+          expect(results).to.deep.equal([42, 42, 42, 42]);
+          done();
+        },
+      });
+    })
+  );
 
-  it('should map values to constant rejected promises and concatenate', (done) => {
-    const source = from([4, 3, 2, 1]);
+  it(
+    'should map values to constant rejected promises and concatenate',
+    withDone((done) => {
+      const source = from([4, 3, 2, 1]);
 
-    source.pipe(concatMapTo(from(Promise.reject(42)))).subscribe({
-      next: (x) => {
-        done(new Error('Subscriber next handler not supposed to be called.'));
-      },
-      error: (err) => {
-        expect(err).to.equal(42);
-        done();
-      },
-      complete: () => {
-        done(new Error('Subscriber complete handler not supposed to be called.'));
-      },
-    });
-  });
+      source.pipe(concatMapTo(from(Promise.reject(42)))).subscribe({
+        next: (x) => {
+          done(new Error('Subscriber next handler not supposed to be called.'));
+        },
+        error: (err) => {
+          expect(err).to.equal(42);
+          done();
+        },
+        complete: () => {
+          done(new Error('Subscriber complete handler not supposed to be called.'));
+        },
+      });
+    })
+  );
 
   it('should stop listening to a synchronous observable when unsubscribed', () => {
     const sideEffects: number[] = [];

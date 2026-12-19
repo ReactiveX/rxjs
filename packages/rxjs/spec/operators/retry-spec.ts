@@ -1,9 +1,10 @@
 import { expect } from 'chai';
 import { retry, map, take, mergeMap, concatWith, share } from 'rxjs/operators';
-import type { Observer} from 'rxjs';
+import type { Observer } from 'rxjs';
 import { Observable, defer, range, of, throwError, Subject, timer, EMPTY } from 'rxjs';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {retry} */
 describe('retry', () => {
@@ -30,120 +31,132 @@ describe('retry', () => {
     });
   });
 
-  it('should retry a number of times, without error, then complete', (done) => {
-    let errors = 0;
-    const retries = 2;
-    new Observable((observer: Observer<number>) => {
-      observer.next(42);
-      observer.complete();
+  it(
+    'should retry a number of times, without error, then complete',
+    withDone((done) => {
+      let errors = 0;
+      const retries = 2;
+      new Observable((observer: Observer<number>) => {
+        observer.next(42);
+        observer.complete();
+      })
+        .pipe(
+          map((x: any) => {
+            if (++errors < retries) {
+              throw 'bad';
+            }
+            errors = 0;
+            return x;
+          }),
+          retry(retries)
+        )
+        .subscribe({
+          next(x: number) {
+            expect(x).to.equal(42);
+          },
+          error() {
+            expect('this was called').to.be.true;
+          },
+          complete: done,
+        });
     })
-      .pipe(
-        map((x: any) => {
-          if (++errors < retries) {
+  );
+
+  it(
+    'should retry a number of times, then call error handler',
+    withDone((done) => {
+      let errors = 0;
+      const retries = 2;
+      new Observable((observer: Observer<number>) => {
+        observer.next(42);
+        observer.complete();
+      })
+        .pipe(
+          map(() => {
+            errors += 1;
             throw 'bad';
-          }
-          errors = 0;
-          return x;
-        }),
-        retry(retries)
-      )
-      .subscribe({
-        next(x: number) {
-          expect(x).to.equal(42);
-        },
-        error() {
-          expect('this was called').to.be.true;
-        },
-        complete: done,
-      });
-  });
-
-  it('should retry a number of times, then call error handler', (done) => {
-    let errors = 0;
-    const retries = 2;
-    new Observable((observer: Observer<number>) => {
-      observer.next(42);
-      observer.complete();
+          }),
+          retry(retries - 1)
+        )
+        .subscribe({
+          next() {
+            done("shouldn't next");
+          },
+          error() {
+            expect(errors).to.equal(2);
+            done();
+          },
+          complete() {
+            done("shouldn't complete");
+          },
+        });
     })
-      .pipe(
-        map(() => {
-          errors += 1;
-          throw 'bad';
-        }),
-        retry(retries - 1)
-      )
-      .subscribe({
-        next() {
-          done("shouldn't next");
-        },
-        error() {
-          expect(errors).to.equal(2);
-          done();
-        },
-        complete() {
-          done("shouldn't complete");
-        },
-      });
-  });
+  );
 
-  it('should retry a number of times, then call error handler (with resetOnSuccess)', (done) => {
-    let errors = 0;
-    const retries = 2;
-    new Observable((observer: Observer<number>) => {
-      observer.next(42);
-      observer.complete();
+  it(
+    'should retry a number of times, then call error handler (with resetOnSuccess)',
+    withDone((done) => {
+      let errors = 0;
+      const retries = 2;
+      new Observable((observer: Observer<number>) => {
+        observer.next(42);
+        observer.complete();
+      })
+        .pipe(
+          map(() => {
+            errors += 1;
+            throw 'bad';
+          }),
+          retry({ count: retries - 1, resetOnSuccess: true })
+        )
+        .subscribe({
+          next() {
+            done("shouldn't next");
+          },
+          error() {
+            expect(errors).to.equal(2);
+            done();
+          },
+          complete() {
+            done("shouldn't complete");
+          },
+        });
     })
-      .pipe(
-        map(() => {
-          errors += 1;
-          throw 'bad';
-        }),
-        retry({ count: retries - 1, resetOnSuccess: true })
-      )
-      .subscribe({
-        next() {
-          done("shouldn't next");
-        },
-        error() {
-          expect(errors).to.equal(2);
-          done();
-        },
-        complete() {
-          done("shouldn't complete");
-        },
-      });
-  });
+  );
 
-  it('should retry a number of times, then call next handler without error, then retry and complete', (done) => {
-    let index = 0;
-    let errors = 0;
-    const retries = 2;
-    defer(() => range(0, 4 - index))
-      .pipe(
-        mergeMap(() => {
-          index++;
-          if (index === 1 || index === 3) {
-            errors++;
-            return throwError(() => 'bad');
-          } else {
-            return of(42);
-          }
-        }),
-        retry({ count: retries - 1, resetOnSuccess: true })
-      )
-      .subscribe({
-        next(x: number) {
-          expect(x).to.equal(42);
-        },
-        error() {
-          done("shouldn't error");
-        },
-        complete() {
-          expect(errors).to.equal(retries);
-          done();
-        },
-      });
-  });
+  it(
+    'should retry a number of times, then call next handler without error, then retry and complete',
+    withDone((done) => {
+      let index = 0;
+      let errors = 0;
+      const retries = 2;
+      defer(() => range(0, 4 - index))
+        .pipe(
+          mergeMap(() => {
+            index++;
+            if (index === 1 || index === 3) {
+              errors++;
+              return throwError(() => 'bad');
+            } else {
+              return of(42);
+            }
+          }),
+          retry({ count: retries - 1, resetOnSuccess: true })
+        )
+        .subscribe({
+          next(x: number) {
+            expect(x).to.equal(42);
+          },
+          error() {
+            done("shouldn't error");
+          },
+          complete() {
+            expect(errors).to.equal(retries);
+            done();
+          },
+        });
+    })
+  );
 
   it('should always finalize before starting the next cycle, even when synchronous', () => {
     const results: any[] = [];
@@ -164,65 +177,71 @@ describe('retry', () => {
     expect(results).to.deep.equal([1, 2, 'finalizer', 1, 2, 'finalizer', 1, 2, 'finalizer', 1, 2, 'bad', 'finalizer']);
   });
 
-  it('should retry a number of times, then call next handler without error, then retry and error', (done) => {
-    let index = 0;
-    let errors = 0;
-    const retries = 2;
-    defer(() => range(0, 4 - index))
-      .pipe(
-        mergeMap(() => {
-          index++;
-          if (index === 1 || index === 3) {
-            errors++;
-            return throwError(() => 'bad');
-          } else {
-            return of(42);
-          }
-        }),
-        retry({ count: retries - 1, resetOnSuccess: false })
-      )
-      .subscribe({
-        next(x: number) {
-          expect(x).to.equal(42);
-        },
-        error() {
-          expect(errors).to.equal(retries);
-          done();
-        },
-        complete() {
-          done("shouldn't complete");
-        },
-      });
-  });
-
-  it('should retry until successful completion', (done) => {
-    let errors = 0;
-    const retries = 10;
-    new Observable((observer: Observer<number>) => {
-      observer.next(42);
-      observer.complete();
+  it(
+    'should retry a number of times, then call next handler without error, then retry and error',
+    withDone((done) => {
+      let index = 0;
+      let errors = 0;
+      const retries = 2;
+      defer(() => range(0, 4 - index))
+        .pipe(
+          mergeMap(() => {
+            index++;
+            if (index === 1 || index === 3) {
+              errors++;
+              return throwError(() => 'bad');
+            } else {
+              return of(42);
+            }
+          }),
+          retry({ count: retries - 1, resetOnSuccess: false })
+        )
+        .subscribe({
+          next(x: number) {
+            expect(x).to.equal(42);
+          },
+          error() {
+            expect(errors).to.equal(retries);
+            done();
+          },
+          complete() {
+            done("shouldn't complete");
+          },
+        });
     })
-      .pipe(
-        map((x: any) => {
-          if (++errors < retries) {
-            throw 'bad';
-          }
-          errors = 0;
-          return x;
-        }),
-        retry(),
-        take(retries)
-      )
-      .subscribe({
-        next(x: number) {
-          expect(x).to.equal(42);
-        },
-        error() {
-          expect('this was called').to.be.true;
-        },
-        complete: done,
-      });
-  });
+  );
+
+  it(
+    'should retry until successful completion',
+    withDone((done) => {
+      let errors = 0;
+      const retries = 10;
+      new Observable((observer: Observer<number>) => {
+        observer.next(42);
+        observer.complete();
+      })
+        .pipe(
+          map((x: any) => {
+            if (++errors < retries) {
+              throw 'bad';
+            }
+            errors = 0;
+            return x;
+          }),
+          retry(),
+          take(retries)
+        )
+        .subscribe({
+          next(x: number) {
+            expect(x).to.equal(42);
+          },
+          error() {
+            expect('this was called').to.be.true;
+          },
+          complete: done,
+        });
+    })
+  );
 
   it('should handle an empty source', () => {
     rxTest.run(({ cold, expectObservable, expectSubscriptions }) => {
@@ -354,25 +373,28 @@ describe('retry', () => {
     });
   });
 
-  it('should retry a synchronous source (multicasted and refCounted) multiple times', (done) => {
-    const expected = [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3];
+  it(
+    'should retry a synchronous source (multicasted and refCounted) multiple times',
+    withDone((done) => {
+      const expected = [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3];
 
-    of(1, 2, 3)
-      .pipe(concatWith(throwError(() => 'bad!')), share({ connector: () => new Subject<number>() }), retry(4))
-      .subscribe({
-        next(x: number) {
-          expect(x).to.equal(expected.shift());
-        },
-        error(err: any) {
-          expect(err).to.equal('bad!');
-          expect(expected.length).to.equal(0);
-          done();
-        },
-        complete() {
-          done(new Error('should not be called'));
-        },
-      });
-  });
+      of(1, 2, 3)
+        .pipe(concatWith(throwError(() => 'bad!')), share({ connector: () => new Subject<number>() }), retry(4))
+        .subscribe({
+          next(x: number) {
+            expect(x).to.equal(expected.shift());
+          },
+          error(err: any) {
+            expect(err).to.equal('bad!');
+            expect(expected.length).to.equal(0);
+            done();
+          },
+          complete() {
+            done(new Error('should not be called'));
+          },
+        });
+    })
+  );
 
   it('should stop listening to a synchronous observable when unsubscribed', () => {
     const sideEffects: number[] = [];

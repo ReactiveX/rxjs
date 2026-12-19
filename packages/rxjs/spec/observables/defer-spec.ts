@@ -4,6 +4,7 @@ import { defer, of } from 'rxjs';
 import { mergeMap } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {defer} */
 describe('defer', () => {
@@ -47,46 +48,52 @@ describe('defer', () => {
     });
   });
 
-  it('should accept factory returns promise resolves', (done) => {
-    const expected = 42;
-    const e1 = defer(() => {
-      return new Promise<number>((resolve: any) => {
-        resolve(expected);
+  it(
+    'should accept factory returns promise resolves',
+    withDone((done) => {
+      const expected = 42;
+      const e1 = defer(() => {
+        return new Promise<number>((resolve: any) => {
+          resolve(expected);
+        });
       });
-    });
 
-    e1.subscribe({
-      next: (x: number) => {
-        expect(x).to.equal(expected);
-        done();
-      },
-      error: (x: any) => {
-        done(new Error('should not be called'));
-      },
-    });
-  });
-
-  it('should accept factory returns promise rejects', (done) => {
-    const expected = 42;
-    const e1 = defer(() => {
-      return new Promise<number>((resolve: any, reject: any) => {
-        reject(expected);
+      e1.subscribe({
+        next: (x: number) => {
+          expect(x).to.equal(expected);
+          done();
+        },
+        error: (x: any) => {
+          done(new Error('should not be called'));
+        },
       });
-    });
+    })
+  );
 
-    e1.subscribe({
-      next: (x: number) => {
-        done(new Error('should not be called'));
-      },
-      error: (x: any) => {
-        expect(x).to.equal(expected);
-        done();
-      },
-      complete: () => {
-        done(new Error('should not be called'));
-      },
-    });
-  });
+  it(
+    'should accept factory returns promise rejects',
+    withDone((done) => {
+      const expected = 42;
+      const e1 = defer(() => {
+        return new Promise<number>((resolve: any, reject: any) => {
+          reject(expected);
+        });
+      });
+
+      e1.subscribe({
+        next: (x: number) => {
+          done(new Error('should not be called'));
+        },
+        error: (x: any) => {
+          expect(x).to.equal(expected);
+          done();
+        },
+        complete: () => {
+          done(new Error('should not be called'));
+        },
+      });
+    })
+  );
 
   it('should create an observable from error', () => {
     rxTestScheduler.run(({ hot, cold, expectObservable, expectSubscriptions }) => {
@@ -115,18 +122,21 @@ describe('defer', () => {
     });
   });
 
-  it('should error when factory throws', (done) => {
-    const e1 = defer(() => {
-      // eslint-disable-next-line no-constant-condition
-      if (1 + 2 === 3) {
-        throw 'error';
-      }
-      return of();
-    });
-    e1.subscribe({
-      error: () => done(),
-    });
-  });
+  it(
+    'should error when factory throws',
+    withDone((done) => {
+      const e1 = defer(() => {
+        // eslint-disable-next-line no-constant-condition
+        if (1 + 2 === 3) {
+          throw 'error';
+        }
+        return of();
+      });
+      e1.subscribe({
+        error: () => done(),
+      });
+    })
+  );
 
   it('should allow unsubscribing early and explicitly', () => {
     rxTestScheduler.run(({ hot, cold, expectObservable, expectSubscriptions }) => {

@@ -3,6 +3,7 @@ import { throttleTime, take, map, mergeMap } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { of, concat, timer } from 'rxjs';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {throttleTime} */
 describe('throttleTime operator', () => {
@@ -27,16 +28,19 @@ describe('throttleTime operator', () => {
       });
     });
 
-    it('should throttle events by 5 time units', (done) => {
-      of(1, 2, 3)
-        .pipe(throttleTime(5))
-        .subscribe({
-          next: (x) => {
-            expect(x).to.equal(1);
-          },
-          complete: done,
-        });
-    });
+    it(
+      'should throttle events by 5 time units',
+      withDone((done) => {
+        of(1, 2, 3)
+          .pipe(throttleTime(5))
+          .subscribe({
+            next: (x) => {
+              expect(x).to.equal(1);
+            },
+            complete: done,
+          });
+      })
+    );
 
     it('should throttle events multiple times', () => {
       const expected = ['1-0', '2-0'];

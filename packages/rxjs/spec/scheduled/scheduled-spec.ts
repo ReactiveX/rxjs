@@ -3,6 +3,7 @@ import { TestScheduler } from 'rxjs/testing';
 import { lowerCaseO } from '../helpers/test-helper';
 import { observableMatcher } from '../helpers/observableMatcher';
 import { expect } from 'chai';
+import { withDone } from '../helpers/withDone';
 
 describe('scheduled', () => {
   let testScheduler: TestScheduler;
@@ -39,7 +40,7 @@ describe('scheduled', () => {
     });
   });
 
-  it('should schedule a promise', (done) => {
+  it('should schedule a promise', withDone((done) => {
     const results: any[] = [];
     const input = Promise.resolve('x'); // strings are iterables
     scheduled(input, testScheduler).subscribe({
@@ -63,9 +64,9 @@ describe('scheduled', () => {
       expect(results).to.deep.equal(['x', 'done']);
       done();
     });
-  });
+  }));
 
-  it('should handle scheduling a promise that unsubscribes prior to complete', (done) => {
+  it('should handle scheduling a promise that unsubscribes prior to complete', withDone((done) => {
     const results: any[] = [];
     const input = Promise.resolve('x'); // strings are iterables
     const subscription = scheduled(input, testScheduler).subscribe({
@@ -88,5 +89,5 @@ describe('scheduled', () => {
       expect(results).to.deep.equal(['x']);
       done();
     });
-  });
+  }));
 });

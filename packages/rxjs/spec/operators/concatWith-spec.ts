@@ -4,6 +4,7 @@ import { concatWith, mergeMap, take } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { NO_SUBS } from '../helpers/test-helper';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {concat} */
 describe('concat operator', () => {
@@ -23,30 +24,33 @@ describe('concat operator', () => {
     });
   });
 
-  it('should work properly with scalar observables', (done) => {
-    const results: string[] = [];
+  it(
+    'should work properly with scalar observables',
+    withDone((done) => {
+      const results: string[] = [];
 
-    const s1 = new Observable<number>((observer) => {
-      setTimeout(() => {
-        observer.next(1);
-        observer.complete();
+      const s1 = new Observable<number>((observer) => {
+        setTimeout(() => {
+          observer.next(1);
+          observer.complete();
+        });
+      }).pipe(concatWith(of(2)));
+
+      s1.subscribe({
+        next: (x) => {
+          results.push('Next: ' + x);
+        },
+        error: (x) => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          results.push('Completed');
+          expect(results).to.deep.equal(['Next: 1', 'Next: 2', 'Completed']);
+          done();
+        },
       });
-    }).pipe(concatWith(of(2)));
-
-    s1.subscribe({
-      next: (x) => {
-        results.push('Next: ' + x);
-      },
-      error: (x) => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        results.push('Completed');
-        expect(results).to.deep.equal(['Next: 1', 'Next: 2', 'Completed']);
-        done();
-      },
-    });
-  });
+    })
+  );
 
   it('should complete without emit if both sources are empty', () => {
     rxTest.run(({ cold, expectObservable, expectSubscriptions }) => {

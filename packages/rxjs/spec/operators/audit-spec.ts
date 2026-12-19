@@ -3,6 +3,7 @@ import { TestScheduler } from 'rxjs/testing';
 import { of, interval, EMPTY, Observable } from 'rxjs';
 import { audit, take, mergeMap } from 'rxjs/operators';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {audit} */
 describe('audit operator', () => {
@@ -394,55 +395,61 @@ describe('audit operator', () => {
     });
   });
 
-  it('should audit by promise resolves', (done) => {
-    const e1 = interval(1).pipe(take(5));
-    const expected = [0, 1, 2, 3, 4];
+  it(
+    'should audit by promise resolves',
+    withDone((done) => {
+      const e1 = interval(1).pipe(take(5));
+      const expected = [0, 1, 2, 3, 4];
 
-    e1.pipe(audit(() => Promise.resolve(42))).subscribe({
-      next: (x: number) => {
-        expect(x).to.equal(expected.shift());
-      },
-      error: () => {
-        done(new Error('should not be called'));
-      },
-      complete: () => {
-        expect(expected.length).to.equal(0);
-        done();
-      },
-    });
-  });
+      e1.pipe(audit(() => Promise.resolve(42))).subscribe({
+        next: (x: number) => {
+          expect(x).to.equal(expected.shift());
+        },
+        error: () => {
+          done(new Error('should not be called'));
+        },
+        complete: () => {
+          expect(expected.length).to.equal(0);
+          done();
+        },
+      });
+    })
+  );
 
-  it('should raise error when promise rejects', (done) => {
-    const e1 = interval(1).pipe(take(10));
-    const expected = [0, 1, 2];
-    const error = new Error('error');
+  it(
+    'should raise error when promise rejects',
+    withDone((done) => {
+      const e1 = interval(1).pipe(take(10));
+      const expected = [0, 1, 2];
+      const error = new Error('error');
 
-    e1.pipe(
-      audit((x: number) => {
-        if (x === 3) {
-          return new Promise((resolve: any, reject: any) => {
-            reject(error);
-          });
-        } else {
-          return new Promise((resolve: any) => {
-            resolve(42);
-          });
-        }
-      })
-    ).subscribe({
-      next: (x: number) => {
-        expect(x).to.equal(expected.shift());
-      },
-      error: (err: any) => {
-        expect(err).to.be.an('error', 'error');
-        expect(expected.length).to.equal(0);
-        done();
-      },
-      complete: () => {
-        done(new Error('should not be called'));
-      },
-    });
-  });
+      e1.pipe(
+        audit((x: number) => {
+          if (x === 3) {
+            return new Promise((resolve: any, reject: any) => {
+              reject(error);
+            });
+          } else {
+            return new Promise((resolve: any) => {
+              resolve(42);
+            });
+          }
+        })
+      ).subscribe({
+        next: (x: number) => {
+          expect(x).to.equal(expected.shift());
+        },
+        error: (err: any) => {
+          expect(err).to.be.an('error', 'error');
+          expect(expected.length).to.equal(0);
+          done();
+        },
+        complete: () => {
+          done(new Error('should not be called'));
+        },
+      });
+    })
+  );
 
   it('should stop listening to a synchronous observable when unsubscribed', () => {
     const sideEffects: number[] = [];

@@ -3,6 +3,7 @@ import { TestScheduler } from 'rxjs/testing';
 import { mergeMapTo, map, take } from 'rxjs/operators';
 import { from, of, Observable } from 'rxjs';
 import { observableMatcher } from '../helpers/observableMatcher';
+import { withDone } from '../helpers/withDone';
 
 /** @test {mergeMapTo} */
 describe('mergeMapTo', () => {
@@ -59,40 +60,46 @@ describe('mergeMapTo', () => {
     });
   });
 
-  it('should map values to constant resolved promises and merge', (done) => {
-    const source = from([4, 3, 2, 1]);
+  it(
+    'should map values to constant resolved promises and merge',
+    withDone((done) => {
+      const source = from([4, 3, 2, 1]);
 
-    const results: number[] = [];
-    source.pipe(mergeMapTo(from(Promise.resolve(42)))).subscribe({
-      next: (x) => {
-        results.push(x);
-      },
-      error: () => {
-        done(new Error('Subscriber error handler not supposed to be called.'));
-      },
-      complete: () => {
-        expect(results).to.deep.equal([42, 42, 42, 42]);
-        done();
-      },
-    });
-  });
+      const results: number[] = [];
+      source.pipe(mergeMapTo(from(Promise.resolve(42)))).subscribe({
+        next: (x) => {
+          results.push(x);
+        },
+        error: () => {
+          done(new Error('Subscriber error handler not supposed to be called.'));
+        },
+        complete: () => {
+          expect(results).to.deep.equal([42, 42, 42, 42]);
+          done();
+        },
+      });
+    })
+  );
 
-  it('should map values to constant rejected promises and merge', (done) => {
-    const source = from([4, 3, 2, 1]);
+  it(
+    'should map values to constant rejected promises and merge',
+    withDone((done) => {
+      const source = from([4, 3, 2, 1]);
 
-    source.pipe(mergeMapTo(from(Promise.reject(42)))).subscribe({
-      next: () => {
-        done(new Error('Subscriber next handler not supposed to be called.'));
-      },
-      error: (err) => {
-        expect(err).to.equal(42);
-        done();
-      },
-      complete: () => {
-        done(new Error('Subscriber complete handler not supposed to be called.'));
-      },
-    });
-  });
+      source.pipe(mergeMapTo(from(Promise.reject(42)))).subscribe({
+        next: () => {
+          done(new Error('Subscriber next handler not supposed to be called.'));
+        },
+        error: (err) => {
+          expect(err).to.equal(42);
+          done();
+        },
+        complete: () => {
+          done(new Error('Subscriber complete handler not supposed to be called.'));
+        },
+      });
+    })
+  );
 
   it('should mergeMapTo many outer values to many inner values', () => {
     testScheduler.run(({ cold, hot, expectObservable, expectSubscriptions }) => {
