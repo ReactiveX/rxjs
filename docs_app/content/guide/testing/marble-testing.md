@@ -36,6 +36,8 @@ it('generates the stream correctly', () => {
 
 ## API
 
+Create a new `TestScheduler` for each independent test. `run()` does not reset the scheduler's current virtual time, so reusing an instance across tests makes the next test continue from the previous test's final frame. If you intentionally reuse an instance, set `testScheduler.frame = 0` before each call to `run()`.
+
 The callback function you provide to `testScheduler.run(callback)` is called with `helpers` object that contains functions you'll use to write your tests.
 
 <div class="alert is-helpful">
