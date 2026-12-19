@@ -31,7 +31,8 @@ function execAsync(cmd, cwd = '.') {
 
     // Split the cmd into base command and arguments for spawn
     const [command, ...args] = cmd.split(' ');
-    const child = spawn(command, args, { cwd, shell: true });
+    // Never let one fixture hang the whole run (e.g. a stuck browser download).
+    const child = spawn(command, args, { cwd, shell: true, timeout: 5 * 60 * 1000, killSignal: 'SIGKILL' });
 
     // Stream child process stdout to the console
     child.stdout.on('data', (data) => {

@@ -16,15 +16,18 @@ async function main() {
   console.log('Webpack server listening on port', 8080);
 
   console.log('Starting puppeteer...');
+  let browser;
   const timeout = setTimeout(() => {
     console.error('Operation timed out.');
-    browser.close();
+    browser?.close();
     process.exit(1);
   }, 10000);
 
-  const browser = await puppeteer.launch({
-    // args: ['--allow-file-access-from-files'],
-    // headless: false,
+  browser = await puppeteer.launch({
+    // --no-sandbox: Ubuntu 24.04 runners block the unprivileged user namespaces Chrome's sandbox needs.
+    args: ['--no-sandbox'],
+    // Lets a pre-installed Chrome be used where puppeteer can't download one.
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
   });
 
   const page = await browser.newPage();
