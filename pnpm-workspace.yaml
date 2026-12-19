@@ -1,0 +1,10 @@
+packages:
+  - 'packages/*'
+
+# The Angular docs app in apps/rxjs.dev is not part of the 8.x workspace.
+# RxJS 8 docs move to the VitePress site (see the 8.x modernization plan).
+
+onlyBuiltDependencies:
+  - esbuild
+
+linkWorkspacePackages: true

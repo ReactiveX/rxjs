@@ -15,7 +15,7 @@
   "type": "module",
   "scripts": {
     "build": "tshy",
-    "lint": "eslint ./src",
+    "lint": "eslint src",
     "test": "vitest --run",
     "test:watch": "vitest"
   },
@@ -66,5 +66,8 @@
         "default": "./dist/commonjs/index.js"
       }
     }
+  },
+  "devDependencies": {
+    "tshy": "4.1.4"
   }
 }

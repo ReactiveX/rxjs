@@ -59,18 +59,17 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "lint": "eslint --ext=ts,js src spec spec-dtslint",
-    "dtslint": "npm run lint && tsc -b ./src/tsconfig.types.json",
-    "test": "cross-env TS_NODE_PROJECT=tsconfig.mocha.json mocha --config spec/support/.mocharc.js \"spec/**/*-spec.ts\"",
+    "lint": "eslint src spec spec-dtslint",
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "test:types": "tsc -p spec-dtslint/tsconfig.json && eslint --no-config-lookup -c ../../eslint.types.config.mjs spec-dtslint",
     "test:esm": "node spec/module-test-spec.mjs",
     "test:circular": "dependency-cruiser --validate .dependency-cruiser.json -x \"^node_modules\" dist/esm",
     "test:import": "node integration/import/runner.js",
-    "compile": "tsc -b ./src/tsconfig.cjs.json ./src/tsconfig.cjs.spec.json ./src/tsconfig.esm.json ./src/tsconfig.types.json ./src/tsconfig.types.spec.json ./spec/tsconfig.json",
-    "build:clean": "shx rm -rf ./dist",
-    "build": "yarn build:clean && yarn compile && node ./tools/generate-alias.js",
-    "watch": "nodemon -w \"src/\" -w \"spec/\" -e ts -x npm test",
-    "watch:dtslint": "nodemon -w \"src/\" -w \"spec-dtslint/\" -e ts -x yarn dtslint",
-    "copy_common_package_files": "node ../../scripts/copy-common-package-files.js"
+    "compile": "tsc -b ./src/tsconfig.cjs.json ./src/tsconfig.esm.json ./src/tsconfig.types.json",
+    "build:clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "pnpm run build:clean && pnpm run compile && node ./tools/generate-alias.js",
+    "copy_common_package_files": "node ../../scripts/copy-common-package-files.mjs"
   },
   "repository": {
     "type": "git",
@@ -120,35 +119,21 @@
   },
   "homepage": "https://rxjs.dev",
   "dependencies": {
-    "@rxjs/observable": "8.0.0-alpha.14"
+    "@rxjs/observable": "workspace:*"
   },
   "devDependencies": {
-    "@swc/core": "^1.2.128",
-    "@swc/helpers": "^0.3.2",
     "@types/chai": "^4.2.11",
     "@types/lodash": "^4.14.198",
-    "@types/mocha": "^10.0.1",
-    "@types/node": "^14.14.6",
-    "@types/shelljs": "^0.8.8",
+    "@types/node": "^22.19.0",
     "@types/sinon": "^10.0.13",
     "@types/sinon-chai": "^3.2.9",
     "chai": "^4.3.7",
-    "color": "3.0.0",
-    "colors": "1.1.2",
-    "cross-env": "5.1.3",
-    "dependency-cruiser": "^9.12.0",
+    "dependency-cruiser": "^16.10.4",
     "form-data": "^3.0.0",
     "fs-extra": "^8.1.0",
     "lodash": "^4.17.21",
-    "mocha": "^10.2.0",
-    "nodemon": "^1.9.2",
-    "npm-run-all": "4.1.2",
-    "prettier": "^2.5.1",
-    "shelljs": "^0.8.4",
-    "shx": "^0.3.2",
     "sinon": "^15.0.1",
     "sinon-chai": "^3.7.0",
-    "source-map-support": "0.5.3",
     "web-streams-polyfill": "^3.0.2"
   },
   "files": [
@@ -167,20 +152,5 @@
     "package.json",
     "README.md",
     "tsconfig.json"
-  ],
-  "nx": {
-    "targets": {
-      "test": {
-        "dependsOn": [
-          "build"
-        ],
-        "cache": false
-      },
-      "compile": {
-        "dependsOn": [
-          "^build"
-        ]
-      }
-    }
-  }
+  ]
 }
