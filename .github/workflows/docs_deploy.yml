@@ -1,0 +1,87 @@
+name: Docs site
+
+# Builds the VitePress docs site (rxjs.dev-next) on pull requests, and deploys
+# it to https://rxjs.dev (the `rxjs-dev` Cloudflare Worker, static assets only)
+# on pushes to 7.x or when run by hand.
+#
+# Deploying needs two secrets on the `docs-production` environment:
+#   CLOUDFLARE_API_TOKEN   an API token with the "Edit Cloudflare Workers" template
+#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account ID
+# Without them the deploy step is skipped.
+
+on:
+  pull_request:
+    paths:
+      - 'rxjs.dev-next/**'
+      - 'src/**'
+      - '.github/workflows/docs_deploy.yml'
+  push:
+    branches: ['7.x']
+    paths:
+      - 'rxjs.dev-next/**'
+      - 'src/**'
+      - '.github/workflows/docs_deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '22'
+      - name: Install
+        run: |
+          npm ci --ignore-scripts
+          npm --prefix rxjs.dev-next ci
+      - name: Build
+        run: npm run docs:build:vitepress
+      - name: Upload site
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: docs-site
+          path: rxjs.dev-next/.vitepress/dist
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.repository == 'ReactiveX/rxjs' && github.ref == 'refs/heads/7.x'
+    runs-on: ubuntu-latest
+    environment:
+      name: docs-production
+      url: https://rxjs.dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '22'
+      - name: Install
+        run: |
+          npm ci --ignore-scripts
+          npm --prefix rxjs.dev-next ci
+      - name: Build
+        run: npm run docs:build:vitepress
+      - name: Deploy to Cloudflare
+        working-directory: rxjs.dev-next
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Cloudflare secrets are not set; skipping deploy."
+            exit 0
+          fi
+          npx --yes wrangler@4.176.0 deploy --message "Commit: $COMMIT_SHA"

@@ -1,0 +1,41 @@
+# Redirects from the previous Angular rxjs.dev URLs to the VitePress/TypeDoc URLs.
+# Cloudflare Workers static assets: https://developers.cloudflare.com/workers/static-assets/redirects/
+# Static rules must come before rules with placeholders. First match wins.
+
+/6-to-7-change-summary /deprecations/6-to-7-change-summary 301
+/blackLivesMatter /black-lives-matter 301
+/deprecations/resultSelector /deprecations/result-selector 301
+/operator-decision-tree /guide/operators 301
+/guide/v6/migration https://v6.rxjs.dev/guide/v6/migration 301
+/guide/v6/pipeable-operators https://v6.rxjs.dev/guide/v6/pipeable-operators 301
+/api/ajax/AjaxResponse /api/ajax/classes/AjaxResponse 301
+/api/ajax/AjaxError /api/ajax/variables/AjaxError 301
+/api/ajax/AjaxTimeoutError /api/ajax/variables/AjaxTimeoutError 301
+/api/ajax/ajax /api/ajax/variables/ajax 301
+/api/ajax/AjaxConfig /api/ajax/interfaces/AjaxConfig 301
+/api/ajax/AjaxRequest /api/ajax/interfaces/AjaxRequest 301
+/api/ajax/AjaxDirection /api/ajax/type-aliases/AjaxDirection 301
+/api/fetch/fromFetch /api/fetch/functions/fromFetch 301
+/api/operators/combineLatest /api/operators/functions/combineLatest 301
+/api/operators/combineLatestAll /api/operators/functions/combineLatestAll 301
+/api/operators/concat /api/operators/functions/concat 301
+/api/operators/exhaustAll /api/operators/functions/exhaustAll 301
+/api/operators/merge /api/operators/functions/merge 301
+/api/operators/mergeMap /api/operators/functions/mergeMap 301
+/api/operators/partition /api/operators/functions/partition 301
+/api/operators/race /api/operators/functions/race 301
+/api/operators/zip /api/operators/functions/zip 301
+/api/operators/onErrorResumeNext /api/operators/variables/onErrorResumeNext 301
+/api/testing/TestScheduler /api/testing/classes/TestScheduler 301
+/api/testing/RunHelpers /api/testing/interfaces/RunHelpers 301
+/api/webSocket/WebSocketSubject /api/webSocket/classes/WebSocketSubject 301
+/api/webSocket/webSocket /api/webSocket/functions/webSocket 301
+/api/webSocket/WebSocketSubjectConfig /api/webSocket/interfaces/WebSocketSubjectConfig 301
+
+/api/index/function/:name /api/index/functions/:name 301
+/api/index/class/:name /api/index/classes/:name 301
+/api/index/interface/:name /api/index/interfaces/:name 301
+/api/index/const/:name /api/index/variables/:name 301
+/api/index/type-alias/:name /api/index/type-aliases/:name 301
+/api/index/enum/:name /api/index/enumerations/:name 301
+/api/operators/:name /api/index/functions/:name 301
