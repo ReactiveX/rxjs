@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { ReplaySubject, Subject, of } from 'rxjs';
+import { ReplaySubject, ObjectUnsubscribedError, Subject, of } from 'rxjs';
 import { mergeMapTo, tap } from 'rxjs/operators';
 import { TestScheduler } from 'rxjs/testing';
 import { observableMatcher } from '../helpers/observableMatcher';
@@ -369,5 +369,16 @@ describe('ReplaySubject', () => {
       error: () => results.push('E'),
     });
     expect(results).to.deep.equal([1, 2, 'E']);
+  });
+
+  it('should throw ObjectUnsubscribedError and not buffer values when closed', () => {
+    const results: number[] = [];
+    const subject = new ReplaySubject<number>();
+    subject.next(1);
+    subject.closed = true;
+    expect(() => subject.next(2)).to.throw(ObjectUnsubscribedError);
+    subject.closed = false;
+    subject.subscribe((value) => results.push(value));
+    expect(results).to.deep.equal([1]);
   });
 });

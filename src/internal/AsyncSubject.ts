@@ -22,6 +22,7 @@ export class AsyncSubject<T> extends Subject<T> {
   }
 
   next(value: T): void {
+    this._throwIfClosed();
     if (!this.isStopped) {
       this._value = value;
       this._hasValue = true;
