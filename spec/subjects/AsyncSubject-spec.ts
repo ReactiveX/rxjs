@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { AsyncSubject, Observer } from 'rxjs';
+import { AsyncSubject, ObjectUnsubscribedError, Observer } from 'rxjs';
 
 class TestObserver implements Observer<number> {
   results: (number | string)[] = [];
@@ -249,5 +249,27 @@ describe('AsyncSubject', () => {
     expect(results).to.deep.equal([]);
     subject.complete();
     expect(results).to.deep.equal(['inner: 2', 'inner: done', 'outer: 1', 'outer: done']);
+  });
+
+  it('should not allow values to be nexted after it is unsubscribed', () => {
+    const subject = new AsyncSubject<number>();
+    subject.next(1);
+    subject.unsubscribe();
+    expect(() => subject.next(2)).to.throw(ObjectUnsubscribedError);
+  });
+
+  it('should throw ObjectUnsubscribedError and not update value when closed', () => {
+    const subject = new AsyncSubject<number>();
+    const results: (number | string)[] = [];
+    subject.next(1);
+    subject.closed = true;
+    expect(() => subject.next(2)).to.throw(ObjectUnsubscribedError);
+    subject.closed = false;
+    subject.subscribe({
+      next: (value) => results.push(value),
+      complete: () => results.push('done'),
+    });
+    subject.complete();
+    expect(results).to.deep.equal([1, 'done']);
   });
 });

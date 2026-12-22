@@ -56,6 +56,7 @@ export class ReplaySubject<T> extends Subject<T> {
   }
 
   next(value: T): void {
+    this._throwIfClosed();
     const { isStopped, _buffer, _infiniteTimeWindow, _timestampProvider, _windowTime } = this;
     if (!isStopped) {
       _buffer.push(value);
