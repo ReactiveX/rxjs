@@ -21,6 +21,11 @@ export function innerFrom<T>(input: ObservableInput<T>): Observable<T> {
     if (isInteropObservable(input)) {
       return fromInteropObservable(input);
     }
+    // An iterable that also has a length is still an iterable. Arrays and
+    // strings keep the array-like path they have always taken.
+    if (isIterable(input) && !Array.isArray(input) && typeof input !== 'string') {
+      return fromIterable(input);
+    }
     if (isArrayLike(input)) {
       return fromArrayLike(input);
     }
@@ -29,9 +34,6 @@ export function innerFrom<T>(input: ObservableInput<T>): Observable<T> {
     }
     if (isAsyncIterable(input)) {
       return fromAsyncIterable(input);
-    }
-    if (isIterable(input)) {
-      return fromIterable(input);
     }
     if (isReadableStreamLike(input)) {
       return fromReadableStreamLike(input);

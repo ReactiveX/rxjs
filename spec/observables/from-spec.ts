@@ -165,6 +165,25 @@ describe('from', () => {
     expect(results).to.deep.equal([0, 1, 2, 'done', 'finalized generator']);
   });
 
+  it('should treat an iterable with a length property as an iterable', () => {
+    const results: string[] = [];
+    const iterable = {
+      length: 3,
+      *[Symbol.iterator]() {
+        yield 'kek';
+        yield 'lol';
+        yield 'wut';
+      },
+    };
+
+    from(iterable).subscribe({
+      next: (value) => results.push(value),
+      complete: () => results.push('done'),
+    });
+
+    expect(results).to.deep.equal(['kek', 'lol', 'wut', 'done']);
+  });
+
   const fakervable = <T>(...values: T[]) => ({
     [observable]: () => ({
       subscribe: (observer: Observer<T>) => {
